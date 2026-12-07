@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sibyl 選物商城｜自己的網路商店，月付或買斷</title>
+  <meta name="description" content="十分鐘開一間自己的網路商店：商品上架、訂單管理、信用卡收款直接進自己的 PayUNi 帳戶。月訂閱、年訂閱或一次買斷。">
+  <meta property="og:title" content="Sibyl 選物商城｜開一間自己的網路商店">
+  <meta property="og:description" content="商品、訂單、收款一次搞定。付款後系統自動開通，網址與後台帳號寄到信箱。">
+  <meta name="theme-color" content="#8C7355">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: { 50: '#FAF8F5', 100: '#F5ECE3', 200: '#EBE5DF', 300: '#D5C7BC', 400: '#BCA38F', 500: '#8C7355', 600: '#7A6246', 700: '#68523A', 800: '#5C4B3C', 900: '#3D3126' } },
+          fontFamily: { sans: ['Noto Sans TC', 'sans-serif'], serif: ['Playfair Display', 'serif'] },
+          boxShadow: { '2xs': '0 1px 1px 0 rgb(61 49 38 / 0.05)', 'xs': '0 1px 3px 0 rgb(61 49 38 / 0.08), 0 1px 2px -1px rgb(61 49 38 / 0.06)', 'card': '0 12px 32px -14px rgb(61 49 38 / 0.22)' }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .chip-scroll { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%); }
+    .nav-chip.active { background:#8C7355 !important; color:#fff !important; border-color:#8C7355 !important; }
+    html { scroll-behavior: smooth; }
+    #plans, #order-section, #faq { scroll-margin-top: 5.5rem; }
+    @media (max-width: 767px) { #plans, #order-section, #faq { scroll-margin-top: 8rem; } }
+    .plan-card { transition: transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s, border-color .2s; cursor: pointer; }
+    .plan-card.selected { border-color: #8C7355; box-shadow: 0 0 0 2px #8C7355, 0 16px 36px -16px rgb(61 49 38 / 0.35); }
+    @media (hover:hover) { .plan-card:hover { transform: translateY(-3px); } }
+    details.faq { background:#fff; border:1px solid #EBE5DF; border-radius:1.25rem; padding:0 1.25rem; transition: box-shadow .2s; }
+    details.faq[open] { box-shadow: 0 8px 24px -14px rgb(61 49 38 / 0.25); border-color:#D5C7BC; }
+    details.faq summary { cursor:pointer; list-style:none; padding:1rem 0; font-weight:700; font-size:.8125rem; color:#3D3126; display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
+    details.faq summary::-webkit-details-marker { display:none; }
+    details.faq summary::after { content:"+"; font-size:1.25rem; color:#8C7355; line-height:1; transition: transform .2s; }
+    details.faq[open] summary::after { transform: rotate(45deg); }
+    details.faq .faq-a { padding:0 0 1rem; font-size:.75rem; line-height:1.8; color:#68523A; font-weight:500; }
+    .swal2-styled.swal2-confirm { background-color:#8C7355 !important; border-radius:.875rem !important; font-weight:700 !important; }
+    .swal2-styled.swal2-cancel { background-color:#EBE5DF !important; color:#5C4B3C !important; border-radius:.875rem !important; font-weight:700 !important; }
+    .swal2-popup { border-radius:1.5rem !important; font-family:'Noto Sans TC',sans-serif !important; border:1px solid #EBE5DF !important; }
+  </style>
+</head>
+<body class="bg-brand-50 text-brand-900 antialiased selection:bg-brand-200">
+
+  <!-- 頂部導航 -->
+  <nav class="bg-white/95 backdrop-blur-md border-b border-brand-200 sticky top-0 z-40 px-5 py-3.5">
+    <div class="max-w-5xl mx-auto flex justify-between items-center gap-3">
+      <a href="https://www.heysibyl.com/" target="_blank" rel="noopener" class="flex items-center gap-2.5 group transition-opacity hover:opacity-90">
+        <div class="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center text-sm shadow-xs"><i class="fa-solid fa-gem"></i></div>
+        <div>
+          <span class="font-serif tracking-wider font-bold text-sm text-brand-900 block leading-tight">SIBYL 選物商城</span>
+          <span class="text-[9.5px] text-brand-500 font-mono tracking-widest uppercase block">Your Own Shop</span>
+        </div>
+      </a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-bold text-brand-600">
+        <a href="#plans" class="hover:text-brand-900 transition">方案</a>
+        <a href="#order-section" class="hover:text-brand-900 transition">開店 / 續約</a>
+        <a href="#faq" class="hover:text-brand-900 transition">常見問題</a>
+      </div>
+      <a href="https://line.me/R/oaMessage/@480kqjoj/?商城試用" target="_blank" rel="noopener" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5">
+        <i class="fa-brands fa-line text-sm"></i><span>LINE 領取試用</span>
+      </a>
+    </div>
+    <div id="chipBar" class="chip-scroll md:hidden max-w-5xl mx-auto pb-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+      <a href="#plans" data-chip="plans" onclick="document.getElementById('plans').scrollIntoView({behavior:'smooth',block:'start'});return false;" class="nav-chip shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border border-brand-200 bg-white/80 text-brand-700 transition whitespace-nowrap">方案</a>
+      <a href="#order-section" data-chip="order-section" onclick="document.getElementById('order-section').scrollIntoView({behavior:'smooth',block:'start'});return false;" class="nav-chip shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border border-brand-200 bg-white/80 text-brand-700 transition whitespace-nowrap">開店 / 續約</a>
+      <a href="#faq" data-chip="faq" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth',block:'start'});return false;" class="nav-chip shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border border-brand-200 bg-white/80 text-brand-700 transition whitespace-nowrap">常見問題</a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- 開場 -->
+    <section class="max-w-4xl mx-auto px-5 pt-10 pb-6 text-center space-y-4">
+      <span class="inline-block px-3 py-1 rounded-full bg-brand-100 text-brand-700 text-[11px] font-bold tracking-wider">不用寫程式・不用架站</span>
+      <h1 class="text-2xl md:text-4xl font-black leading-tight text-brand-900">開一間<span class="text-brand-500">屬於自己</span>的網路商店</h1>
+      <p class="text-sm text-brand-700 leading-relaxed max-w-xl mx-auto">商品上架、訂單管理、出貨通知、折扣碼，一個後台全部搞定。<br class="hidden sm:block">客人刷卡的錢，<b>直接進您自己的 PayUNi 帳戶</b>。</p>
+      <div class="grid grid-cols-3 gap-2 max-w-md mx-auto text-[11px] font-bold text-brand-700 pt-2">
+        <div class="p-2.5 rounded-xl bg-white border border-brand-200"><div class="text-brand-500 text-base mb-0.5"><i class="fa-solid fa-pen"></i></div>1. 填店名與代碼</div>
+        <div class="p-2.5 rounded-xl bg-white border border-brand-200"><div class="text-emerald-600 text-base mb-0.5"><i class="fa-solid fa-credit-card"></i></div>2. 到商城付款</div>
+        <div class="p-2.5 rounded-xl bg-white border border-brand-200"><div class="text-brand-500 text-base mb-0.5"><i class="fa-solid fa-bolt"></i></div>3. 自動開通寄信</div>
+      </div>
+    </section>
+
+    <!-- 痛點 -->
+    <section class="max-w-5xl mx-auto px-5 pb-8 space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="text-xl font-black text-brand-900">你是不是也遇到這些事？</h2>
+        <p class="text-xs text-brand-500">選物店、手作、飾品、美業周邊的小店家，大多卡在這六關</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-comments text-rose-500"></i>訂單散在 IG、LINE 對話框</div>
+          <div class="text-brand-600 leading-relaxed">客人私訊下單，訂單藏在一堆對話裡，漏單、重複收款、對帳對到半夜，都是常態。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-link-slash text-rose-500"></i>想開官網，卻不會架站</div>
+          <div class="text-brand-600 leading-relaxed">找外包要花好幾萬，自己學又卡在網域、主機、金流串接，最後網站一直停在「等有空再做」。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-percent text-rose-500"></i>大平台抽成高，客人資料不是你的</div>
+          <div class="text-brand-600 leading-relaxed">平台抽走每筆手續費，還掌握客人名單與回購資料，你辛苦經營的客戶，換個平台就歸零。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-truck-fast text-rose-500"></i>出貨、查單全靠手動回訊息</div>
+          <div class="text-brand-600 leading-relaxed">「我的包裹到哪了？」每天都在問，出貨單號要一個個傳，客服時間被吃掉一大半。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-tags text-rose-500"></i>改一次價格，要改三個地方</div>
+          <div class="text-brand-600 leading-relaxed">IG 貼文、LINE 公告、官網價格各改一次，漏掉一個，客人就拿舊價來問，對帳跟客訴一起來。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-file-excel text-rose-500"></i>試算表算好的價格，還要一筆筆手動上架</div>
+          <div class="text-brand-600 leading-relaxed">精算完成後，每個商品還要重新打品名、規格、售價，上百款商品下來就是好幾天的工作。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 解法 -->
+    <section class="max-w-5xl mx-auto px-5 pb-8 space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="text-xl font-black text-brand-900">我們的解法：一個屬於你的商城</h2>
+        <p class="text-xs text-brand-500">網址、後台、收款、出貨通知都幫你接好，你只要專心賣東西</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-5 rounded-2xl bg-brand-100/60 border border-brand-200 space-y-1.5">
+          <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center"><i class="fa-solid fa-inbox"></i></div>
+          <div class="font-bold text-brand-900 text-sm">訂單統一進後台</div>
+          <div class="text-brand-700 leading-relaxed">客人在網站自己下單、自己查單，所有訂單集中在一個後台，不用再翻對話框。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-brand-100/60 border border-brand-200 space-y-1.5">
+          <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center"><i class="fa-solid fa-building-columns"></i></div>
+          <div class="font-bold text-brand-900 text-sm">錢直接進你的帳戶</div>
+          <div class="text-brand-700 leading-relaxed">收款走你自己的 PayUNi 商家帳號，我們不經手貨款，平台不抽成。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-brand-100/60 border border-brand-200 space-y-1.5">
+          <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+          <div class="font-bold text-brand-900 text-sm">客人名單是你的</div>
+          <div class="text-brand-700 leading-relaxed">客戶資料與訂單都在你自己的商店裡，要匯出、要再行銷，隨時都能做。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 特色：試算表同步 -->
+    <section class="max-w-5xl mx-auto px-5 pb-8 space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="text-xl font-black text-brand-900">我們的特色：從試算表複製貼上，前後台一次同步</h2>
+        <p class="text-xs text-brand-500">商品不用一個個進後台編輯、一個個按上架</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="text-brand-500 font-mono font-bold">STEP 1</div>
+          <div class="font-bold text-brand-900 text-sm">在試算表填好商品</div>
+          <div class="text-brand-600 leading-relaxed">貨號、品名、規格、售價、圖片網址，一列一款，用整張表管理全部商品。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="text-brand-500 font-mono font-bold">STEP 2</div>
+          <div class="font-bold text-brand-900 text-sm">整段複製，直接貼上</div>
+          <div class="text-brand-600 leading-relaxed">一次貼上多列也沒問題，貼上的瞬間自動推送到商城，不用逐款點上架。</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1.5">
+          <div class="text-brand-500 font-mono font-bold">STEP 3</div>
+          <div class="font-bold text-brand-900 text-sm">前台、後台同時更新</div>
+          <div class="text-brand-700 leading-relaxed">價格、庫存、上下架狀態同步到客人看得到的網站；有多國幣別的，也能先在表格裡換算成台幣售價再貼上。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 影片示範（YouTube Shorts） -->
+    <section class="max-w-5xl mx-auto px-5 pb-8 space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="text-xl font-black text-brand-900">看看實際操作</h2>
+        <p class="text-xs text-brand-500">30 秒看完開店、上架、出貨的流程</p>
+      </div>
+      <div id="shorts-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 justify-items-center"></div>
+    </section>
+
+    <!-- 功能 -->
+    <section class="max-w-5xl mx-auto px-5 pb-8">
+      <div class="text-center mb-4"><h2 class="text-xl font-black text-brand-900">商城內建功能</h2></div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <div class="p-4 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1"><i class="fa-solid fa-boxes-stacked text-brand-500"></i><div class="font-bold">商品與庫存</div><div class="text-brand-600 leading-relaxed">多規格、多圖、分類、上下架，試算表貼上即同步到商城</div></div>
+        <div class="p-4 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1"><i class="fa-solid fa-receipt text-brand-500"></i><div class="font-bold">訂單與出貨</div><div class="text-brand-600 leading-relaxed">填寫物流單號，自動寄出貨通知；客人自己用手機號碼與 PIN 查單</div></div>
+        <div class="p-4 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1"><i class="fa-solid fa-ticket text-brand-500"></i><div class="font-bold">折扣碼與活動</div><div class="text-brand-600 leading-relaxed">折扣碼、滿件免運、活動橫幅，一鍵開關</div></div>
+        <div class="p-4 rounded-2xl bg-white border border-brand-200 shadow-2xs space-y-1"><i class="fa-solid fa-palette text-brand-500"></i><div class="font-bold">自己的品牌</div><div class="text-brand-600 leading-relaxed">Logo、配色、首頁輪播、頁尾與條款都能自訂</div></div>
+      </div>
+    </section>
+
+    <!-- 方案 -->
+    <section id="plans" class="max-w-5xl mx-auto px-5 pb-10 space-y-4">
+      <div class="text-center">
+        <h2 class="text-xl font-black text-brand-900">選一個適合您的方案</h2>
+        <p class="text-xs text-brand-500 mt-1">功能完全一樣，差別只在付款方式</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="plan-grid"></div>
+      <p class="text-[11px] text-brand-500 text-center leading-relaxed">價格皆為新台幣、含稅。<span id="price-note"></span></p>
+    </section>
+
+    <!-- 開店 / 續約 -->
+    <section id="order-section" class="max-w-5xl mx-auto px-4 md:px-6 mb-14">
+      <div class="bg-white p-6 md:p-8 rounded-3xl border border-brand-200 shadow-sm space-y-5">
+        <div class="border-b border-brand-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-brand-900 flex items-center gap-2"><i class="fa-solid fa-store text-brand-500"></i><span id="form-title">登記開店資料</span></h2>
+            <p class="text-xs text-brand-500 mt-0.5" id="form-sub">先登記店名與代碼，再到商城付款；<b>付款完成後系統自動開通並寄信</b></p>
+          </div>
+          <div class="inline-flex rounded-xl border border-brand-200 overflow-hidden text-xs font-bold self-start">
+            <button type="button" id="tab-new" onclick="setMode('new')" class="px-4 py-2 bg-brand-500 text-white">我要開店</button>
+            <button type="button" id="tab-renew" onclick="setMode('renew')" class="px-4 py-2 bg-white text-brand-700">我要續約</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 flex items-center justify-between gap-3 text-xs">
+          <div><div class="text-brand-500">已選方案</div><div class="font-bold text-brand-900 text-sm" id="sel-plan-name">—</div></div>
+          <div class="text-right"><div class="text-brand-500">應付金額</div><div class="text-xl font-black font-mono text-brand-700" id="sel-plan-price">NT$ 0</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div id="wrap-name">
+            <label class="block font-bold text-brand-800 text-xs mb-1">商店名稱 *</label>
+            <input type="text" id="f-name" maxlength="40" placeholder="例: 艾莉絲選物" class="w-full p-2.5 rounded-xl border border-brand-200 bg-brand-50/50 text-xs outline-none focus:border-brand-500 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-brand-800 text-xs mb-1">商店代碼 (自訂網址) * <span class="text-[10px] text-brand-500 font-normal" id="slug-hint">小寫英文、數字或橫線，之後不能更改</span></label>
+            <div class="flex items-center rounded-xl border border-brand-200 bg-brand-50/50 overflow-hidden focus-within:border-brand-500">
+              <span class="px-2.5 text-xs text-brand-500 font-mono select-none">?s=</span>
+              <input type="text" id="f-slug" maxlength="30" placeholder="alice-shop" autocapitalize="off" class="w-full p-2.5 bg-transparent text-xs outline-none font-mono font-bold text-brand-900 lowercase" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'');onSlugInput()">
+            </div>
+            <div id="slug-status" class="text-[11px] mt-1 min-h-[1rem]"></div>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block font-bold text-brand-800 text-xs mb-1">店長 Email *（後台登入帳號與開通信都寄這裡）</label>
+            <input type="email" id="f-email" autocomplete="email" placeholder="owner@gmail.com" class="w-full p-2.5 rounded-xl border border-brand-200 bg-brand-50/50 text-xs outline-none focus:border-brand-500 font-mono font-bold">
+            <p class="text-[10.5px] text-amber-700 mt-1" id="email-hint">⚠️ 到商城結帳時，Email 請填<b>一模一樣</b>的信箱，系統才能自動對應開通。</p>
+          </div>
+          <div>
+            <label class="block font-bold text-brand-800 text-xs mb-1">手機號碼 *</label>
+            <input type="tel" id="f-phone" inputmode="numeric" maxlength="10" placeholder="0912345678" class="w-full p-2.5 rounded-xl border border-brand-200 bg-brand-50/50 text-xs outline-none focus:border-brand-500 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-brand-800 text-xs mb-1">LINE 稱呼 / ID（選填）</label>
+            <input type="text" id="f-line" maxlength="40" placeholder="例: May 或 @alice" class="w-full p-2.5 rounded-xl border border-brand-200 bg-brand-50/50 text-xs outline-none focus:border-brand-500">
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 text-[11.5px] text-brand-700 leading-relaxed cursor-pointer">
+          <input type="checkbox" id="f-agree" class="mt-0.5 accent-[#8C7355]">
+          <span>我已閱讀並同意下方的<a href="#terms" class="underline font-bold text-brand-600">服務條款</a>，並了解需要<b>自備 PayUNi 商家帳號</b>才能收款。</span>
+        </label>
+
+        <div class="border-t border-brand-100 pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div class="text-xs text-brand-500">送出後會請您到商城完成付款</div>
+          <button type="button" id="submitBtn" onclick="submitRequest()" class="w-full sm:w-auto px-8 py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-2xl shadow-md transition text-xs tracking-wider flex items-center justify-center gap-2">
+            <i class="fa-solid fa-cart-shopping text-sm"></i><span id="submitLabel">登記資料，前往商城付款</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 流程 -->
+    <section class="max-w-5xl mx-auto px-4 md:px-6 mb-14">
+      <div class="bg-white p-6 md:p-8 rounded-3xl border border-brand-200 shadow-xs space-y-4">
+        <h3 class="font-bold text-sm text-brand-900 border-b border-brand-100 pb-2 flex items-center gap-2"><i class="fa-solid fa-route text-brand-500"></i><span>開通後，您要做的三件事</span></h3>
+        <ol class="space-y-3 text-xs text-brand-700 leading-relaxed">
+          <li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold">1</span><div><b class="text-brand-900">登入後台並改密碼</b><br>開通信會附上臨時密碼，登入後請先到後台右上角「密碼」換成自己的。</div></li>
+          <li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold">2</span><div><b class="text-brand-900">填入您的 PayUNi 金鑰</b><br>後台「設定」最上方填商店代號、HashKey、HashIV。沒設定前客人無法結帳，所以這步最重要。</div></li>
+          <li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold">3</span><div><b class="text-brand-900">上架商品、設定 Logo 與配色</b><br>新店會先帶入範例分類與外觀，直接修改成自己的即可。</div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 條款 -->
+    <section id="terms" class="max-w-5xl mx-auto px-4 md:px-6 mb-14">
+      <div class="bg-white p-6 md:p-8 rounded-3xl border border-brand-200 shadow-xs space-y-4 text-xs text-brand-700 leading-relaxed">
+        <h3 class="font-bold text-sm text-brand-900 border-b border-brand-100 pb-2 flex items-center gap-2"><i class="fa-solid fa-scale-balanced text-brand-500"></i><span>服務條款與隱私聲明</span></h3>
+        <div class="space-y-3">
+          <div><b class="text-brand-900">1. 服務內容：</b><br>本服務為雲端商城軟體使用權（SaaS），提供店鋪網站、商品與訂單管理後台。商品上架、客服與出貨由店家自行負責，不含代上架或客製開發服務。</div>
+          <div><b class="text-brand-900">2. 收款與金流：</b><br>客人付款直接進入店家自己的 PayUNi 商家帳戶，本平台不經手、不代收店家貨款；手續費與撥款條件依 PayUNi 與店家之約定。店家須自行取得並妥善保管金流金鑰。</div>
+          <div><b class="text-brand-900">3. 訂閱、到期與續約：</b><br>訂閱制到期後有 3 天寬限期，期滿前台暫停營業，資料保留，續約後立即恢復。系統會在到期前 7、3、1 天寄提醒信。續約由原到期日往後延長，不會浪費剩餘天數。</div>
+          <div><b class="text-brand-900">4. 買斷方案：</b><br>買斷指不需定期續費、不設使用期限，於本商城平台持續營運期間得持續使用，並包含平台例行更新；不含客製開發、代操作及第三方服務（金流、物流等）費用。</div>
+          <div><b class="text-brand-900">5. 退費：</b><br>本服務為數位服務，付款後系統即時開通並提供帳號，依消費者保護法通訊交易解除權合理例外情事規定，開通後恕不接受退費。開通前遇系統錯誤或重複付款，經查證後全額退還。</div>
+          <div><b class="text-brand-900">6. 資料與隱私：</b><br>店家資料儲存於 Google 與 Supabase 雲端服務，全程加密傳輸。店家可隨時要求匯出訂單與商品資料；終止服務後資料保留 30 天供匯出，之後得予刪除。顧客個資僅用於處理訂單，不另作他用。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="max-w-3xl mx-auto px-4 md:px-6 mb-16 space-y-4">
+      <div class="text-center"><h2 class="text-xl font-black text-brand-900">下單前，大家最常問</h2></div>
+      <div class="space-y-2.5">
+        <details class="faq"><summary>我完全不懂網站，也能自己開店嗎？</summary><div class="faq-a">可以。後台是填表式，新店會先帶入範例分類與外觀，您只要換成自己的商品與圖片。遇到問題可以隨時到官方 LINE（@480kqjoj）詢問。</div></details>
+        <details class="faq"><summary>月訂閱、年訂閱、買斷怎麼選？</summary><div class="faq-a">先想試試看選<b>月訂閱</b>；確定長期經營選<b>年訂閱</b>，等於少付兩個月；不想再被到期提醒、預計經營三年以上選<b>買斷</b>。三種方案功能完全相同，之後也可以用「續約」改成年訂閱，或聯絡我們改為買斷。</div></details>
+        <details class="faq"><summary>我需要先準備什麼？</summary><div class="faq-a">需要一組 <b>PayUNi（統一金流）商家帳號</b>，開通後把商店代號與 HashKey / HashIV 填進後台，客人刷卡的錢就會直接進您的帳戶。還沒有帳號可以先開店、先上架，之後再補金流。</div></details>
+        <details class="faq"><summary>為什麼要先填資料再付款？</summary><div class="faq-a">您付款時，系統靠「結帳 Email」對應到這裡登記的店名與代碼，自動幫您建立商店與後台帳號。所以結帳時的 Email 請務必和這裡填的一樣；若搞錯也沒關係，LINE 聯絡我們即可手動處理。</div></details>
+        <details class="faq"><summary>我先付款了，還沒填資料怎麼辦？</summary><div class="faq-a">不會漏掉。請回到這個頁面填寫開店資料（Email 與結帳時相同），送出後系統會自動找到您的付款並立即開通。</div></details>
+        <details class="faq"><summary>到期沒續約，資料會不見嗎？</summary><div class="faq-a">不會。到期後有 3 天寬限，之後前台暫停營業，但商品與訂單資料都保留，續約後立即恢復營業。</div></details>
+        <details class="faq"><summary>可以用自己的網域嗎？</summary><div class="faq-a">目前每間店有專屬網址（商城網址加上您的店鋪代碼）。綁定自己的網域屬於進階需求，請 LINE 聯絡我們評估。</div></details>
+        <details class="faq"><summary>怎麼續約？</summary><div class="faq-a">在上方切到「我要續約」，輸入店鋪代碼與開店時的 Email，再到商城付款，付款成功後到期日會自動延長並寄確認信。後台設定頁也有「前往續約」按鈕。</div></details>
+      </div>
+      <div class="text-center pt-2"><a href="https://line.me/R/ti/p/@480kqjoj" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-brand-200 rounded-xl text-xs font-bold text-brand-700 hover:bg-brand-100 transition"><i class="fa-brands fa-line text-emerald-600 text-sm"></i>還有疑問？LINE 問我們</a></div>
+    </section>
+  </main>
+
+  <footer class="border-t border-brand-200 bg-white py-8 px-5 text-center text-[11px] text-brand-500 space-y-1">
+    <div class="font-bold text-brand-700">Sibyl Design 希貝兒設計所</div>
+    <div>© <span id="yr"></span> Sibyl Design. All rights reserved.</div>
+  </footer>
+
+  <button id="backToTopBtn" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="回到頂部" class="group fixed bottom-6 right-4 md:right-6 z-40 w-12 h-12 rounded-full bg-black/30 hover:bg-black/60 text-white border border-white/10 shadow-lg backdrop-blur-md flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none transform translate-y-3 hover:scale-110 active:scale-95">
+    <i class="fa-solid fa-arrow-up text-xl group-hover:-translate-y-1 transition-transform"></i>
+  </button>
+
+  <script>
+    // ================= 設定 =================
+    const SUPABASE_URL = "https://tzqpfnrpnfzzubofoqlt.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6cXBmbnJwbmZ6enVib2ZvcWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1ODQ5ODYsImV4cCI6MjEwODE2MDk4Nn0.B-ub7DCpzF3b2gjpTrM9jdW0SLOqRPillZTmoXPuNgk";
+    const SHOP_MASTER_GAS_URL = "https://script.google.com/macros/s/AKfycbxnR6FWbp729CAom_b4L5K9zLecQkN5g8gVSiXEU3NT-1vY5cgimwSU4K8wiXu1UsM/exec";
+    const SHOP_BASE = "https://shop.heysibyl.com/";
+
+    // 方案（價格若商城後台的對應商品有設定，會以商城商品價格為準）
+    const PLANS = {
+      subscription_month: { sku: "SHOP-M",   name: "月訂閱",  price: 590,   unit: "/ 月", desc: "先試試看，隨時可以不續", perks: ["30 天使用期，到期前提醒", "可隨時改年訂閱", "全功能無限制"] },
+      subscription_year:  { sku: "SHOP-Y",   name: "年訂閱",  price: 5900,  unit: "/ 年", desc: "最多人選，等於少付 2 個月", perks: ["365 天使用期", "平均每月約 NT$ 492", "全功能無限制"], badge: "推薦" },
+      buyout:             { sku: "SHOP-BUY", name: "買斷",    price: 19800, unit: "一次付清", desc: "不用再續費，長期經營最划算", perks: ["不設使用期限、免續約", "約 3.4 年年費即回本", "平台例行更新包含在內"] }
+    };
+    let mode = "new";
+    let selectedPlan = "subscription_year";
+    let slugOk = null, slugTimer = null, slugSeq = 0, submitting = false;
+
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const money = n => "NT$ " + Number(n || 0).toLocaleString();
+
+    // ================= 方案卡 =================
+    function renderPlans() {
+      const grid = document.getElementById("plan-grid");
+      grid.innerHTML = Object.keys(PLANS).map(k => {
+        const p = PLANS[k];
+        return `<div class="plan-card relative bg-white rounded-3xl border border-brand-200 p-6 shadow-card space-y-3 ${k === selectedPlan ? "selected" : ""}" onclick="selectPlan('${k}')" data-plan="${k}">
+          ${p.badge ? `<span class="absolute -top-2.5 right-5 px-3 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-bold shadow-xs">${p.badge}</span>` : ""}
+          <div class="font-bold text-brand-900 text-sm">${p.name}</div>
+          <div><span class="text-3xl font-black font-mono text-brand-700">${money(p.price)}</span> <span class="text-xs text-brand-500">${p.unit}</span></div>
+          <div class="text-xs text-brand-500">${p.desc}</div>
+          <ul class="space-y-1.5 text-xs text-brand-700 pt-1">${p.perks.map(t => `<li class="flex gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>${t}</span></li>`).join("")}</ul>
+          <button type="button" class="w-full mt-2 py-2.5 rounded-xl text-xs font-bold ${k === selectedPlan ? "bg-brand-500 text-white" : "bg-brand-50 text-brand-700 border border-brand-200"}">${k === selectedPlan ? "已選擇" : "選這個方案"}</button>
+        </div>`;
+      }).join("");
+      updateSelected();
+    }
+    function selectPlan(k) {
+      selectedPlan = k; renderPlans();
+      if (window.innerWidth < 768) document.getElementById("order-section").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    function updateSelected() {
+      const p = PLANS[selectedPlan];
+      document.getElementById("sel-plan-name").innerText = p.name + (mode === "renew" ? "（續約）" : "");
+      document.getElementById("sel-plan-price").innerText = money(p.price);
+    }
+
+    // 以商城裡的商品價格為準（單一價格來源）
+    async function syncPricesFromShop() {
+      try {
+        const skus = Object.values(PLANS).map(p => p.sku).join(",");
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/shop_products?store_id=eq.sibyl&sku=in.(${skus})&select=sku,price,status`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY } });
+        if (!r.ok) return;
+        const rows = await r.json(); let changed = false, missing = [];
+        Object.keys(PLANS).forEach(k => {
+          const row = rows.find(x => x.sku === PLANS[k].sku);
+          if (!row || (row.status && row.status !== "上架")) { missing.push(PLANS[k].name); return; }
+          if (Number(row.price) > 0 && Number(row.price) !== PLANS[k].price) { PLANS[k].price = Number(row.price); changed = true; }
+        });
+        if (changed) renderPlans();
+        if (missing.length) document.getElementById("price-note").innerText = "（" + missing.join("、") + "目前尚未開放購買）";
+      } catch (e) {}
+    }
+
+    // ================= 模式 =================
+    function setMode(m) {
+      mode = m;
+      const isNew = m === "new";
+      document.getElementById("tab-new").className = "px-4 py-2 " + (isNew ? "bg-brand-500 text-white" : "bg-white text-brand-700");
+      document.getElementById("tab-renew").className = "px-4 py-2 " + (!isNew ? "bg-brand-500 text-white" : "bg-white text-brand-700");
+      document.getElementById("form-title").innerText = isNew ? "登記開店資料" : "登記續約資料";
+      document.getElementById("form-sub").innerHTML = isNew ? "先登記店名與代碼，再到商城付款；<b>付款完成後系統自動開通並寄信</b>" : "輸入開店時的店鋪代碼與 Email，再到商城付款；<b>付款後到期日自動延長</b>";
+      document.getElementById("wrap-name").classList.toggle("hidden", !isNew);
+      document.getElementById("slug-hint").innerText = isNew ? "小寫英文、數字或橫線，之後不能更改" : "您目前的商店代碼";
+      document.getElementById("submitLabel").innerText = isNew ? "登記資料，前往商城付款" : "確認續約資料，前往商城付款";
+      document.getElementById("email-hint").innerHTML = isNew ? "⚠️ 到商城結帳時，Email 請填<b>一模一樣</b>的信箱，系統才能自動對應開通。" : "⚠️ 請填開店時登記的店長 Email（需與系統記錄一致），結帳時也請填同一個。";
+      document.getElementById("slug-status").innerText = ""; slugOk = null;
+      if (document.getElementById("f-slug").value) onSlugInput();
+      updateSelected();
+    }
+
+    // ================= 代碼檢查 =================
+    function onSlugInput() {
+      const v = document.getElementById("f-slug").value.trim();
+      const st = document.getElementById("slug-status");
+      slugOk = null; clearTimeout(slugTimer);
+      if (!v) { st.innerText = ""; return; }
+      if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(v)) { st.innerHTML = '<span class="text-rose-600">只能用小寫英文、數字與橫線，長度 2–30</span>'; slugOk = false; return; }
+      st.innerHTML = '<span class="text-brand-400">檢查中…</span>';
+      const seq = ++slugSeq;
+      slugTimer = setTimeout(async () => {
+        try {
+          const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shop_slug_available`, { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_slug: v }) });
+          const j = await r.json();
+          if (seq !== slugSeq) return;
+          const available = j && j.ok === true;
+          if (mode === "new") { slugOk = available; st.innerHTML = available ? '<span class="text-emerald-600 font-bold">✓ 可以使用</span>' : `<span class="text-rose-600">${esc((j && j.message) || "不可使用")}</span>`; }
+          else {
+            const exists = !available && j && /已被使用/.test(j.message || "");
+            slugOk = exists; st.innerHTML = exists ? '<span class="text-emerald-600 font-bold">✓ 找到這間商店</span>' : '<span class="text-rose-600">找不到這個商店代碼</span>';
+          }
+        } catch (e) { if (seq === slugSeq) { slugOk = null; st.innerHTML = '<span class="text-brand-400">暫時無法檢查，送出時會再確認</span>'; } }
+      }, 400);
+    }
+
+    // ================= 送出 =================
+    async function submitRequest() {
+      if (submitting) return;
+      const name = document.getElementById("f-name").value.trim();
+      const slug = document.getElementById("f-slug").value.trim().toLowerCase();
+      const email = document.getElementById("f-email").value.trim();
+      const phone = document.getElementById("f-phone").value.trim().replace(/[-\s]/g, "");
+      const line = document.getElementById("f-line").value.trim();
+      const plan = selectedPlan;
+      if (mode === "new" && !name) return Swal.fire("請填寫商店名稱", "", "warning");
+      if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(slug)) return Swal.fire("商店代碼格式不正確", "只能用小寫英文、數字與橫線，長度 2–30", "warning");
+      if (slugOk === false) return Swal.fire(mode === "new" ? "這個代碼不能使用" : "找不到這個商店", "請修改商店代碼後再送出", "warning");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Swal.fire("Email 格式不正確", "開通信會寄到這個信箱，請再確認一次", "warning");
+      if (!/^09\d{8}$/.test(phone)) return Swal.fire("手機號碼格式不正確", "請輸入 10 碼手機號碼，例如 0912345678", "warning");
+      if (!document.getElementById("f-agree").checked) return Swal.fire("請先勾選同意服務條款", "", "warning");
+
+      submitting = true;
+      const btn = document.getElementById("submitBtn"); btn.disabled = true; btn.classList.add("opacity-60", "pointer-events-none");
+      Swal.fire({ title: "登記中...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const unlock = () => { submitting = false; btn.disabled = false; btn.classList.remove("opacity-60", "pointer-events-none"); };
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shop_submit_tenant_request`, {
+          method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_type: mode, p_plan: plan, p_slug: slug, p_store_name: name, p_email: email, p_phone: phone, p_line: line })
+        });
+        const j = await r.json();
+        if (!r.ok || !j || j.ok !== true) { unlock(); return Swal.fire({ title: "資料未送出", text: (j && j.message) || "系統暫時忙碌，請稍後再試；若持續發生請到官方 LINE 告知。", icon: "error" }); }
+      } catch (e) { unlock(); return Swal.fire("連線異常", "網路不穩，請稍後再試一次", "error"); }
+
+      // 若客人已先在商城付款，登記後自動補開通
+      try { fetch(SHOP_MASTER_GAS_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "claimShopOrder", email, phone }) }); } catch (e) {}
+
+      unlock();
+      const p = PLANS[plan];
+      const checkoutUrl = SHOP_BASE + "?sku=" + encodeURIComponent(p.sku);
+      ["f-name", "f-slug", "f-email", "f-phone", "f-line"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.getElementById("f-agree").checked = false; document.getElementById("slug-status").innerText = ""; slugOk = null;
+      Swal.fire({
+        title: mode === "new" ? "開店資料已登記！" : "續約資料已登記！",
+        html: `<div class="text-left text-xs bg-brand-50 p-4 rounded-2xl border border-brand-200 space-y-3 leading-relaxed">
+          <div class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-amber-950 space-y-1">
+            <div class="font-bold text-rose-700"><i class="fa-solid fa-circle-exclamation"></i> 還差最後一步：到商城付款</div>
+            <div>請在商城購買：<b>${esc(p.name)}（${money(p.price)}）</b></div>
+            <div>結帳時 Email 請填 <b>${esc(email)}</b>（或手機 <b>${esc(phone)}</b>），系統才能自動對應。</div>
+          </div>
+          <div class="p-3 bg-white rounded-xl border border-brand-200 text-[11px] text-brand-700 space-y-1">
+            <div>✅ 付款成功後<b>系統自動${mode === "new" ? "開通" : "延長到期日"}</b>，${mode === "new" ? "商城網址與後台登入帳號會寄到您的信箱（含半夜）" : "並寄出確認信"}。</div>
+            <div>✅ 超過 10 分鐘沒收到信，請到官方 LINE（@480kqjoj）告訴我們。</div>
+          </div>
+          <div class="text-center"><a href="${checkoutUrl}" target="_blank" rel="noopener" class="text-brand-600 underline font-bold">若沒有自動開啟，點這裡前往商城付款</a></div>
+        </div>`,
+        showCancelButton: true, confirmButtonText: "前往商城付款", cancelButtonText: "稍後再去", allowOutsideClick: false
+      }).then(res => { if (res.isConfirmed) window.open(checkoutUrl, "_blank"); });
+    }
+
+    // ================= 其他 =================
+    (function () {
+      document.getElementById("yr").innerText = new Date().getFullYear();
+      const q = new URLSearchParams(location.search);
+      const m = q.get("mode"), s = q.get("s"), pl = q.get("plan");
+      if (pl && PLANS[pl]) selectedPlan = pl;
+      renderPlans(); setMode(m === "renew" ? "renew" : "new");
+      if (s && /^[A-Za-z0-9-]{2,30}$/.test(s)) { document.getElementById("f-slug").value = s.toLowerCase(); onSlugInput(); }
+      if (m === "renew" || s) setTimeout(() => document.getElementById("order-section").scrollIntoView({ behavior: "smooth" }), 300);
+      syncPricesFromShop();
+
+      const btn = document.getElementById("backToTopBtn");
+      window.addEventListener("scroll", () => {
+        const on = window.scrollY > 400;
+        btn.classList.toggle("opacity-0", !on); btn.classList.toggle("pointer-events-none", !on); btn.classList.toggle("translate-y-3", !on);
+      }, { passive: true });
+
+      const bar = document.getElementById("chipBar");
+      if (bar && "IntersectionObserver" in window) {
+        const chips = [...bar.querySelectorAll("[data-chip]")];
+        const setActive = id => chips.forEach(c => { const on = c.dataset.chip === id; c.classList.toggle("active", on); if (on) bar.scrollTo({ left: Math.max(0, c.offsetLeft - bar.clientWidth / 2 + c.offsetWidth / 2), behavior: "smooth" }); });
+        const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }), { rootMargin: "-35% 0px -55% 0px" });
+        chips.forEach(c => { const el = document.getElementById(c.dataset.chip); if (el) io.observe(el); });
+      }
+    })();
+  </script>
+<script>
+  // ===== 影片示範設定：把 YouTube Shorts 網址貼進來即可（一行一支，留空則顯示「影片準備中」）=====
+  const SHORTS_URLS = [
+    // "https://youtube.com/shorts/xxxxxxxxxxx",
+  ];
+  (function renderShorts() {
+    const grid = document.getElementById('shorts-grid');
+    if (!grid) return;
+    const idOf = (u) => {
+      const m = String(u).match(/(?:shorts\/|youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : '';
+    };
+    const items = SHORTS_URLS.map(idOf).filter(Boolean);
+    const slots = items.length ? items : [null, null, null, null];
+    grid.innerHTML = slots.map((id, i) => {
+      const label = 'Shorts ' + String(i + 1).padStart(2, '0');
+      const body = id
+        ? `<iframe class="w-full h-full object-cover" loading="lazy" src="https://www.youtube.com/embed/${id}?playsinline=1&rel=0" title="${label}" frameborder="0" allowfullscreen></iframe>`
+        : `<div class="w-full h-full flex flex-col items-center justify-center gap-2 text-white/70 text-xs"><i class="fa-brands fa-youtube text-2xl"></i>影片準備中</div>`;
+      return `<div class="w-full max-w-[210px] aspect-[9/16] rounded-2xl bg-black border border-brand-300 shadow-md overflow-hidden relative">${body}<div class="absolute bottom-1 right-2 pointer-events-none text-[9px] bg-black/70 text-white px-1.5 py-0.5 rounded font-mono">${label}</div></div>`;
+    }).join('');
+  })();
+  </script>
+</body>
+</html>
