@@ -102,10 +102,7 @@
         <section id="editorialSection" class="bg-white border rounded-2xl p-6 sm:p-8 text-center space-y-3 shadow-xs hidden" style="border-color: var(--theme-border);">
           <p id="editorialSubtitle" class="text-[11px] font-serif tracking-[0.25em] uppercase font-semibold theme-text-primary"></p>
           <h2 id="editorialTitle" class="text-base sm:text-lg font-bold text-stone-800 tracking-wide"></h2>
-          <p id="editorialBody" class="text-xs text-stone-500 leading-relaxed max-w-xl mx-auto whitespace-pre-line"></p>
-          <div id="editorialImgContainer" class="pt-2 hidden">
-            <img id="editorialImg" src="" class="max-h-60 mx-auto rounded-xl object-cover shadow-xs border" style="border-color: var(--theme-border);">
-          </div>
+          <div id="editorialBlocks" class="pt-2 space-y-4 text-left max-w-2xl mx-auto"></div>
         </section>
 
         <!-- 正方形快選專區 (超過 3 個支援順暢滑動) -->
@@ -775,6 +772,27 @@
       });
     }
 
+    // 專欄部落格區塊渲染（文字與圖片可自由排列、調整寬度與位置）
+    function renderEditorialBlocksHtml(blocks) {
+      const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const sizeCls = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-lg font-bold' };
+      const alignCls = { left: 'text-left', center: 'text-center', right: 'text-right' };
+      const marginCls = { left: 'mr-auto', center: 'mx-auto', right: 'ml-auto' };
+      return (blocks || []).map(b => {
+        if (b.type === 'text') {
+          if (!b.text) return '';
+          return `<p class="${sizeCls[b.size] || 'text-sm'} ${alignCls[b.align] || 'text-left'} text-stone-600 leading-relaxed whitespace-pre-line">${esc(b.text)}</p>`;
+        }
+        if (b.type === 'image') {
+          if (!b.url) return '';
+          const w = Math.min(100, Math.max(30, Number(b.width) || 100));
+          const cap = b.caption ? `<p class="text-[11px] text-stone-400 mt-1 ${alignCls[b.align] || 'text-center'}">${esc(b.caption)}</p>` : '';
+          return `<figure class="${marginCls[b.align] || 'mx-auto'}" style="width:${w}%"><img src="${esc(b.url)}" alt="" class="w-full rounded-xl object-cover shadow-xs border" style="border-color: var(--theme-border);">${cap}</figure>`;
+        }
+        return '';
+      }).join('');
+    }
+
     // 1. 取得全域設定
     // 1. 取得全域設定 (修復語法閉合與動態 LINE 連動)
     async function fetchStoreConfig() {
@@ -881,11 +899,12 @@
             let ed = s.editorial_content;
             document.getElementById('editorialTitle').innerText = ed.title || '';
             document.getElementById('editorialSubtitle').innerText = ed.subtitle || '';
-            document.getElementById('editorialBody').innerText = ed.body || '';
-            if (ed.img_url) {
-              document.getElementById('editorialImg').src = ed.img_url;
-              document.getElementById('editorialImgContainer').classList.remove('hidden');
-            }
+            // 新版：區塊陣列；舊版資料則把文案與單張圖轉成區塊
+            let blocks = Array.isArray(ed.blocks) ? ed.blocks : [
+              ...(ed.body ? [{ type: 'text', text: ed.body, size: 'md', align: 'left' }] : []),
+              ...(ed.img_url ? [{ type: 'image', url: ed.img_url, width: 100, align: 'center' }] : [])
+            ];
+            document.getElementById('editorialBlocks').innerHTML = renderEditorialBlocksHtml(blocks);
             document.getElementById('editorialSection').classList.remove('hidden');
           }
 
@@ -1072,9 +1091,15 @@
     // 取得商品主檔 (固定順序 id.asc，載入後直接依預設分類過濾)
     async function fetchProducts() {
       try {
-        let res = await fetch(`${SUPABASE_URL}/rest/v1/shop_products?store_id=eq.${STORE_ID}&status=eq.上架&order=id.asc`, {
+        let res = await fetch(`${SUPABASE_URL}/rest/v1/shop_products?store_id=eq.${STORE_ID}&status=eq.上架&order=sort_order.asc,id.asc`, {
           headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
         });
+        // 尚未執行排序 SQL 時的備援：改用 id 排序
+        if (!res.ok) {
+          res = await fetch(`${SUPABASE_URL}/rest/v1/shop_products?store_id=eq.${STORE_ID}&status=eq.上架&order=id.asc`, {
+            headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+          });
+        }
         allProducts = await res.json();
         renderCategoryFilterBar();
         applyProductFilters();
