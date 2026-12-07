@@ -53,13 +53,15 @@
       </div>
       <div>
         <h3 class="text-sm font-bold text-taupe-charcoal tracking-wider">管理系統安全驗證</h3>
-        <p class="text-xs text-stone-400 mt-1">請輸入四位數管理通行密碼</p>
+        <p class="text-xs text-stone-400 mt-1" id="authSubTitle">請使用店長信箱與密碼登入</p>
       </div>
-      <input type="password" id="adminPwdInput" placeholder="••••" maxlength="12" 
-             class="w-full text-2xl p-3 border border-taupe-border rounded-xl bg-taupe-canvas outline-none text-center tracking-[0.8em] font-mono focus:border-taupe-main focus:bg-white">
-      <div id="authErrorMsg" class="text-xs text-rose-600 font-bold hidden">密碼錯誤，請重新輸入</div>
-      <button onclick="verifyAdminPassword()" class="w-full bg-taupe-main hover:bg-taupe-hover text-white text-xs font-bold py-3.5 rounded-xl transition-all shadow-sm">
-        確認登入
+      <input type="email" id="adminEmailInput" placeholder="店長信箱" autocomplete="username"
+             class="w-full text-sm p-3 border border-taupe-border rounded-xl bg-taupe-canvas outline-none focus:border-taupe-main focus:bg-white">
+      <input type="password" id="adminPwdInput" placeholder="密碼" autocomplete="current-password" onkeydown="if(event.key==='Enter')verifyAdminPassword()"
+             class="w-full text-sm p-3 border border-taupe-border rounded-xl bg-taupe-canvas outline-none focus:border-taupe-main focus:bg-white">
+      <div id="authErrorMsg" class="text-xs text-rose-600 font-bold hidden">帳號或密碼錯誤</div>
+      <button onclick="verifyAdminPassword()" id="btnAdminLogin" class="w-full bg-taupe-main hover:bg-taupe-hover text-white text-xs font-bold py-3.5 rounded-xl transition-all shadow-sm">
+        登入
       </button>
     </div>
   </div>
@@ -695,6 +697,28 @@
 
     <!-- 7. 全域風格外觀與五大條款設定分頁 (已清理殘留斷裂標籤) -->
     <section id="settingTab" class="tab-content bg-white border border-taupe-border rounded-2xl p-5 shadow-xs space-y-6 hidden">
+      <!-- 方案與付款設定 -->
+      <div id="planCard" class="space-y-3">
+        <h2 class="text-xs font-bold tracking-wider text-taupe-charcoal uppercase border-b border-taupe-border pb-2">商城方案與線上付款</h2>
+        <div id="planInfo" class="text-xs text-stone-600 bg-taupe-canvas border border-taupe-border rounded-xl p-3 leading-relaxed">讀取中…</div>
+        <div class="space-y-2" id="payuniBox">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-taupe-charcoal">PayUNi 收款金鑰</span>
+            <span id="payuniStatusTag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">檢查中</span>
+          </div>
+          <p class="text-[10.5px] text-stone-400 leading-relaxed">客人付款會直接進入您自己的 PayUNi 帳戶。金鑰只會儲存在伺服器，儲存後這裡不會再顯示。沒設定前，客人無法結帳。</p>
+          <input type="text" id="payuniMerId" placeholder="商店代號（MerID）" autocomplete="off" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-taupe-canvas font-mono outline-none">
+          <input type="password" id="payuniHashKey" placeholder="HashKey（32 碼）" autocomplete="new-password" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-taupe-canvas font-mono outline-none">
+          <input type="password" id="payuniHashIv" placeholder="HashIV（16 碼）" autocomplete="new-password" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-taupe-canvas font-mono outline-none">
+          <button type="button" id="btnSavePayuni" onclick="savePayuniKeys()" class="w-full bg-taupe-main hover:bg-taupe-hover text-white text-xs font-bold py-2.5 rounded-xl transition">儲存金流金鑰</button>
+        </div>
+        <div class="pt-2 border-t border-taupe-border">
+          <div class="text-xs font-bold text-taupe-charcoal mb-1.5">有想要的功能？</div>
+          <textarea id="wishText" rows="2" placeholder="告訴我們您希望商城增加什麼功能" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-taupe-canvas outline-none"></textarea>
+          <button type="button" onclick="submitShopWish()" class="mt-2 px-4 py-2 text-xs font-bold text-taupe-main bg-taupe-light border border-taupe-border rounded-xl hover:bg-taupe-sand transition">送出許願</button>
+        </div>
+      </div>
+
       <div>
         <h2 class="text-xs font-bold tracking-wider text-taupe-charcoal uppercase border-b border-taupe-border pb-2">前台品牌莫蘭迪色系切換</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-3">
@@ -740,7 +764,7 @@
       <!-- 綁定 Google 試算表 ID 設定 -->
       <div class="pt-3 border-t border-taupe-border space-y-2">
         <h2 class="text-xs font-bold tracking-wider text-taupe-charcoal uppercase border-b border-taupe-border pb-2">綁定 Google 試算表 ID</h2>
-        <input type="text" id="settingSpreadsheetId" value="1DQWbYQpvtA2iY-9Gd-P1Ud_Eok5ISAOu" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-taupe-canvas font-mono outline-none">
+        <input type="text" id="settingSpreadsheetId" value="" placeholder="貼上您的 Google 試算表 ID（可留空）" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-taupe-canvas font-mono outline-none">
         <p class="text-[10px] text-stone-400">系統上架商品時將自動同步寫入此試算表中的【商品清單】工作表。</p>
       </div>
 
@@ -921,11 +945,61 @@
   </div>
   <div id="adminToast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[99999] bg-stone-900/90 text-white text-xs px-4 py-2 rounded-full shadow-xl opacity-0 transition-opacity pointer-events-none"></div>
   <script>
-    const STORE_ID = "sibyl";
-    const ADMIN_PASSWORD = "8888";
+    let STORE_ID = (function () {
+      try { const q = new URLSearchParams(location.search).get('s'); if (q && /^[A-Za-z0-9][A-Za-z0-9_-]{1,40}$/.test(q)) return q.toLowerCase(); } catch (e) {}
+      return '';   // 登入後依帳號所屬店鋪決定
+    })();
+    const HQ_SHEET_ID = "1DQWbYQpvtA2iY-9Gd-P1Ud_Eok5ISAOu";
+    const HQ_ADMIN_EMAIL = "lingyehh@gmail.com";
+    // 只有自用店（sibyl）才沿用總部試算表與通知信箱；其他店鋪預設留空，由店長自行設定
+    const defaultSheetId = () => (STORE_ID === 'sibyl' ? HQ_SHEET_ID : '');
+    const defaultAdminEmail = () => (STORE_ID === 'sibyl' ? HQ_ADMIN_EMAIL : '');
+    const SHOP_ORDER_PAGE = "https://shop.heysibyl.com/order_shop.html";
     const SUPABASE_URL = "https://tzqpfnrpnfzzubofoqlt.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6cXBmbnJwbmZ6enVib2ZvcWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1ODQ5ODYsImV4cCI6MjEwODE2MDk4Nn0.B-ub7DCpzF3b2gjpTrM9jdW0SLOqRPillZTmoXPuNgk";
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxnR6FWbp729CAom_b4L5K9zLecQkN5g8gVSiXEU3NT-1vY5cgimwSU4K8wiXu1UsM/exec";
+
+    // ================= 登入與請求驗證（Supabase 帳號登入）=================
+    const SESSION_KEY = 'sibyl_shop_admin_session';
+    let ADMIN_SESSION = null;   // { access_token, refresh_token, expires_at(秒), email, user_id }
+    function saveSession_(d) {
+      ADMIN_SESSION = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at || (Math.floor(Date.now() / 1000) + (d.expires_in || 3600)), email: (d.user && d.user.email) || (ADMIN_SESSION && ADMIN_SESSION.email) || '', user_id: (d.user && d.user.id) || (ADMIN_SESSION && ADMIN_SESSION.user_id) || '' };
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(ADMIN_SESSION)); } catch (e) {}
+    }
+    function clearSession_() { ADMIN_SESSION = null; try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} }
+    const RAW_FETCH = window.fetch.bind(window);
+    async function authRequest_(path, body, method) {
+      const r = await RAW_FETCH(`${SUPABASE_URL}/auth/v1/${path}`, { method: method || 'POST', headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', ...(method === 'PUT' && ADMIN_SESSION ? { 'Authorization': 'Bearer ' + ADMIN_SESSION.access_token } : {}) }, body: JSON.stringify(body) });
+      let j = {}; try { j = await r.json(); } catch (e) {}
+      return { ok: r.ok, status: r.status, data: j };
+    }
+    async function ensureFreshToken_() {
+      if (!ADMIN_SESSION) return null;
+      if (ADMIN_SESSION.expires_at - 60 > Math.floor(Date.now() / 1000)) return ADMIN_SESSION.access_token;
+      const r = await authRequest_('token?grant_type=refresh_token', { refresh_token: ADMIN_SESSION.refresh_token });
+      if (r.ok && r.data.access_token) { saveSession_(r.data); return ADMIN_SESSION.access_token; }
+      clearSession_(); location.reload(); return null;
+    }
+    // 所有送往 Supabase 與 Master GAS 的請求，自動帶上登入憑證
+    window.fetch = async function (input, init) {
+      init = init || {};
+      const url = (typeof input === 'string') ? input : (input && input.url) || '';
+      if (ADMIN_SESSION && url.indexOf(SUPABASE_URL + '/') === 0 && url.indexOf('/auth/v1/') < 0) {
+        const tok = await ensureFreshToken_();
+        const h = new Headers(init.headers || {});
+        h.set('Authorization', 'Bearer ' + (tok || SUPABASE_KEY));
+        if (!h.has('apikey')) h.set('apikey', SUPABASE_KEY);
+        init = { ...init, headers: h };
+      } else if (ADMIN_SESSION && url === GAS_URL && typeof init.body === 'string') {
+        try {
+          const o = JSON.parse(init.body);
+          const tok = await ensureFreshToken_();
+          o.adminToken = tok; if (!o.storeId) o.storeId = STORE_ID;
+          init = { ...init, body: JSON.stringify(o) };
+        } catch (e) {}
+      }
+      return RAW_FETCH(input, init);
+    };
 
     // ⭐️ 核心修正：頂部全域變數一次性乾淨宣告，杜絕 ReferenceError 與重複宣告
     let rawOrders = [], filteredOrders = [];
@@ -1054,40 +1128,57 @@
     }
 
     async function verifyAdminPassword() {
-      const input = document.getElementById("adminPwdInput").value.trim();
+      const email = (document.getElementById("adminEmailInput").value || '').trim();
+      const pwd = document.getElementById("adminPwdInput").value;
       const errBox = document.getElementById("authErrorMsg");
-      if (!input) return;
-
+      if (!email || !pwd) return;
       errBox.classList.add("hidden");
-
-      if (input === "8888" || input === "alyn9999" || input === "198722") {
-        sessionStorage.setItem("sibyl_admin_auth", "true");
-        sessionStorage.setItem("sibyl_admin_pin", input);
-        sessionStorage.setItem("sibyl_admin_expires", new Date(Date.now() + 6 * 3600000).toISOString());
-        document.getElementById("adminAuthOverlay").style.display = "none";
-        initDashboard();
-      } else {
-        errBox.innerText = "密碼錯誤，請重新輸入！";
-        errBox.classList.remove("hidden");
-      }
+      const btn = document.getElementById('btnAdminLogin'); if (btn) btn.disabled = true;
+      try {
+        const r = await authRequest_('token?grant_type=password', { email, password: pwd });
+        if (!r.ok || !r.data.access_token) {
+          errBox.innerText = "帳號或密碼錯誤，請重新輸入！"; errBox.classList.remove("hidden"); return;
+        }
+        saveSession_(r.data);
+        document.getElementById("adminPwdInput").value = '';
+        await startAdmin_();
+      } catch (e) {
+        errBox.innerText = "連線異常，請稍後再試"; errBox.classList.remove("hidden");
+      } finally { if (btn) btn.disabled = false; }
     }
-    
+
+    // 登入後：決定要管理哪一間店，再載入資料
+    async function startAdmin_() {
+      const rows = await (await fetch(`${SUPABASE_URL}/rest/v1/shop_store_admins?select=store_id`)).json().catch(() => []);
+      const mine = Array.isArray(rows) ? rows.map(x => x.store_id) : [];
+      const isPlatform = await (async () => { try { const r = await (await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_platform_admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json(); return r === true; } catch (e) { return false; } })();
+      if (!STORE_ID) STORE_ID = mine[0] || (isPlatform ? 'sibyl' : '');
+      if (!STORE_ID || (!isPlatform && mine.indexOf(STORE_ID) < 0)) {
+        clearSession_();
+        const errBox = document.getElementById("authErrorMsg");
+        errBox.innerText = "這個帳號沒有可管理的商城（或網址的店鋪代碼不是您的店）"; errBox.classList.remove("hidden");
+        document.getElementById("adminAuthOverlay").style.display = "flex";
+        return;
+      }
+      window.__isPlatformAdmin = isPlatform;
+      document.getElementById("adminAuthOverlay").style.display = "none";
+      initDashboard();
+    }
+
     function handleAdminLogout() {
-      localStorage.removeItem("sibyl_admin_auth");
+      clearSession_();
       window.location.reload();
     }
 
-    window.onload = () => {
-      let pin = sessionStorage.getItem("sibyl_admin_pin");
-      let expires = sessionStorage.getItem("sibyl_admin_expires");
-
-      if (pin && expires && new Date(expires) > new Date()) {
-        document.getElementById("adminAuthOverlay").style.display = "none";
-        initDashboard();
-      } else {
-        sessionStorage.clear();
-        document.getElementById("adminAuthOverlay").style.display = "flex";
+    window.onload = async () => {
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
+      if (saved && saved.access_token) {
+        ADMIN_SESSION = saved;
+        const tok = await ensureFreshToken_();
+        if (tok) { await startAdmin_(); return; }
       }
+      document.getElementById("adminAuthOverlay").style.display = "flex";
     };
     
     async function refreshAdminDataOnly() {
@@ -1103,44 +1194,69 @@
     }
 
     function openChangePasswordModal() {
-      // 1. 必須先驗證當前持有的有效身分
-      let currentSessionPin = sessionStorage.getItem("sibyl_admin_pin");
-      if (!currentSessionPin) {
-        return showToast("請先完成身分驗證登入！");
-      }
-
-      showCustomPrompt("請輸入【目前舊密碼】以驗證身分：", "", (oldPwd) => {
+      if (!ADMIN_SESSION) return showToast("請先登入！");
+      showCustomPrompt("請輸入【目前密碼】以驗證身分：", "", async (oldPwd) => {
         if (!oldPwd) return;
-        if (oldPwd.trim() !== currentSessionPin && oldPwd.trim() !== "8888" && oldPwd.trim() !== "alyn9999") {
-          return alert("❌ 舊密碼驗證錯誤，拒絕修改！");
-        }
-
-        // 2. 舊密碼驗證通過，才允許輸入新密碼
-        showCustomPrompt("請輸入【新的後台管理密碼】(至少4碼)：", "", async (newPwd) => {
-          if (!newPwd || newPwd.trim().length < 4) return showToast("新密碼長度不得少於 4 碼！");
-
-          try {
-            let res = await fetch(`${SUPABASE_URL}/rest/v1/shop_stores?store_id=eq.${STORE_ID}`, {
-              method: 'PATCH',
-              headers: { 
-                'apikey': SUPABASE_KEY, 
-                'Authorization': 'Bearer ' + SUPABASE_KEY, 
-                'Content-Type': 'application/json' 
-              },
-              body: JSON.stringify({ admin_pin: newPwd.trim() })
-            });
-
-            if (res.ok) {
-              sessionStorage.setItem("sibyl_admin_pin", newPwd.trim());
-              alert("✅ 後台管理密碼已成功更新！請妥善保存新密碼。");
-            } else {
-              showToast("密碼更新失敗，請檢查權限");
-            }
-          } catch(e) {
-            alert("連線異常：" + e.message);
-          }
+        const chk = await authRequest_('token?grant_type=password', { email: ADMIN_SESSION.email, password: oldPwd });
+        if (!chk.ok) return alert("❌ 目前密碼不正確，拒絕修改！");
+        showCustomPrompt("請輸入【新密碼】(至少 8 碼)：", "", async (newPwd) => {
+          if (!newPwd || newPwd.trim().length < 8) return showToast("新密碼長度不得少於 8 碼！");
+          const r = await authRequest_('user', { password: newPwd.trim() }, 'PUT');
+          if (r.ok) alert("✅ 密碼已更新！下次請用新密碼登入。");
+          else alert("密碼更新失敗：" + ((r.data && (r.data.msg || r.data.message)) || r.status));
         });
       });
+    }
+
+    function renderPlanCard(s) {
+      const box = document.getElementById('planInfo'); if (!box) return;
+      const modeMap = { subscription: '訂閱制', buyout: '買斷' };
+      const stMap = { active: '使用中', pending: '待開通', suspended: '已停權', cancelled: '已終止' };
+      const isSelf = (s.plan_type === 'self' || s.plan_type === 'template');
+      const exp = s.expires_at ? new Date(s.expires_at) : null;
+      let left = '';
+      if (exp) { const d = Math.ceil((exp - Date.now()) / 86400000); left = d >= 0 ? `（剩 ${d} 天）` : `（已過期 ${-d} 天，寬限期 3 天）`; }
+      let html = isSelf
+        ? `<div>此為官方自營商店，不需訂閱。</div>`
+        : `<div>方案：<b>${modeMap[s.plan_mode] || '—'}</b>　狀態：<b>${stMap[s.plan_status] || s.plan_status || '—'}</b></div>
+           <div>到期日：<b>${exp ? exp.toLocaleDateString('zh-TW') : (s.plan_mode === 'buyout' ? '永久使用' : '—')}</b> ${left}</div>
+           <div class="mt-1">商城網址：<a class="underline text-taupe-main break-all" target="_blank" href="${location.origin}/?s=${STORE_ID}">${location.origin}/?s=${STORE_ID}</a></div>`;
+      if (!isSelf && s.plan_mode !== 'buyout') html += `<div class="mt-2"><a class="inline-block px-3 py-1.5 rounded-lg bg-taupe-main text-white font-bold" target="_blank" href="${SHOP_ORDER_PAGE}?mode=renew&s=${encodeURIComponent(STORE_ID)}">前往續約</a></div>`;
+      box.innerHTML = html;
+      const pb = document.getElementById('payuniBox'); if (pb && STORE_ID === 'sibyl') pb.classList.add('hidden');
+      else refreshPayuniStatus();
+    }
+    async function refreshPayuniStatus() {
+      const tag = document.getElementById('payuniStatusTag'); if (!tag) return;
+      try {
+        const r = await (await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'payuniStatus' }) })).json();
+        if (r.success && r.configured) { tag.textContent = '已設定' + (r.merId ? '（' + r.merId + '）' : ''); tag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'; }
+        else { tag.textContent = '尚未設定'; tag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600'; }
+      } catch (e) { tag.textContent = '無法檢查'; }
+    }
+    async function savePayuniKeys() {
+      const merId = document.getElementById('payuniMerId').value.trim();
+      const hashKey = document.getElementById('payuniHashKey').value.trim();
+      const hashIv = document.getElementById('payuniHashIv').value.trim();
+      if (!merId) return showToast('請填商店代號');
+      if (hashKey.length !== 32) return showToast('HashKey 應為 32 碼，請重新複製');
+      if (hashIv.length !== 16) return showToast('HashIV 應為 16 碼，請重新複製');
+      const btn = document.getElementById('btnSavePayuni'); btn.disabled = true; btn.innerText = '儲存中…';
+      try {
+        const r = await (await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveStoreSecrets', merId, hashKey, hashIv }) })).json();
+        if (r.success) { document.getElementById('payuniHashKey').value = ''; document.getElementById('payuniHashIv').value = ''; showToast('金流金鑰已安全儲存'); refreshPayuniStatus(); }
+        else alert('儲存失敗：' + (r.error || '未知錯誤'));
+      } catch (e) { alert('連線異常：' + e.message); }
+      finally { btn.disabled = false; btn.innerText = '儲存金流金鑰'; }
+    }
+    async function submitShopWish() {
+      const txt = (document.getElementById('wishText').value || '').trim();
+      if (txt.length < 4) return showToast('請多寫一點描述');
+      const body = { tool_name: '商城', category: '商城', store_slug: STORE_ID, store_name: (cachedStoreSettings && cachedStoreSettings.store_name) || STORE_ID, content: txt + (ADMIN_SESSION && ADMIN_SESSION.email ? '\n（聯絡：' + ADMIN_SESSION.email + '）' : '') };
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/tool_wishes`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify(body) });
+        if (r.ok) { document.getElementById('wishText').value = ''; showToast('已收到您的許願，謝謝！'); } else showToast('送出失敗，請稍後再試');
+      } catch (e) { showToast('連線異常'); }
     }
 
     function switchTab(id) {
@@ -2897,6 +3013,10 @@ async function loadStoreSettings() {
     let data = await res.json();
     
     // 若資料庫完全沒有這筆紀錄，自動 POST 建立 sibyl
+    if ((!data || data.length === 0) && STORE_ID !== 'sibyl') {
+      alert('找不到這間商店（' + STORE_ID + '）。');
+      return;
+    }
     if (!data || data.length === 0) {
       let initPayload = {
         store_id: STORE_ID,
@@ -2951,9 +3071,10 @@ async function loadStoreSettings() {
       };
 
       setText('adminHeaderStoreName', (s.store_name || "Sibyl Select") + " 總管中心");
+      try { renderPlanCard(s); } catch (e) { console.warn(e); }
       setVal('settingMarqueeText', s.marquee_announcement || '');
       setVal('bannerSpeedSelect', s.banner_speed || '4');
-      setVal('settingSpreadsheetId', s.spreadsheet_id || '1DQWbYQpvtA2iY-9Gd-P1Ud_Eok5ISAOu');
+      setVal('settingSpreadsheetId', s.spreadsheet_id || defaultSheetId());
 
       // 分類樹還原 (帶 Fallback)
       if (s.category_tree && Array.isArray(s.category_tree) && s.category_tree.length > 0) {
@@ -2995,7 +3116,7 @@ async function loadStoreSettings() {
       setVal('settingFooterLine', s.footer_line_id || '');
 setVal('settingFooterLineUrl', s.footer_line_url || '');
       setVal('settingFooterCompany', s.footer_company_info || '希貝兒設計所 | 統一編號 61347275');
-      setVal('settingAdminEmail', s.admin_email || "lingyehh@gmail.com");
+      setVal('settingAdminEmail', s.admin_email || defaultAdminEmail() || s.owner_email || '');
 
       // 五大條款與品牌故事 (Fallback 確保不為空)
       let t = s.store_terms || DEFAULT_TERMS;
@@ -3081,11 +3202,11 @@ async function saveGlobalSettings() {
     footer_line_id: getVal('settingFooterLine'),
     footer_line_url: getVal('settingFooterLineUrl'),
     footer_company_info: getVal('settingFooterCompany') || '希貝兒設計所 | 統一編號 61347275',
-    spreadsheet_id: getVal('settingSpreadsheetId') || '1DQWbYQpvtA2iY-9Gd-P1Ud_Eok5ISAOu',
+    spreadsheet_id: getVal('settingSpreadsheetId') || defaultSheetId(),
     marquee_announcement: getVal('settingMarqueeText'),
     store_terms: terms,
     header_nav_buttons: headerNavButtonsList,
-    admin_email: getVal('settingAdminEmail') || 'lingyehh@gmail.com'
+    admin_email: getVal('settingAdminEmail') || defaultAdminEmail()
   };
 
   try {
