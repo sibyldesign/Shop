@@ -174,7 +174,7 @@
     </section>
 
     <!-- 影片示範（YouTube Shorts） -->
-    <section class="max-w-5xl mx-auto px-5 pb-8 space-y-4">
+    <section id="shorts-section" class="max-w-5xl mx-auto px-5 pb-8 space-y-4">
       <div class="text-center space-y-1">
         <h2 class="text-xl font-black text-brand-900">看看實際操作</h2>
         <p class="text-xs text-brand-500">30 秒看完開店、上架、出貨的流程</p>
@@ -245,7 +245,7 @@
             <input type="tel" id="f-phone" inputmode="numeric" maxlength="10" placeholder="0912345678" class="w-full p-2.5 rounded-xl border border-brand-200 bg-brand-50/50 text-xs outline-none focus:border-brand-500 font-mono font-bold">
           </div>
           <div>
-            <label class="block font-bold text-brand-800 text-xs mb-1">LINE 稱呼 / ID（選填）</label>
+            <label class="block font-bold text-brand-800 text-xs mb-1">LINE 稱呼 / ID（必填）</label>
             <input type="text" id="f-line" maxlength="40" placeholder="例: May 或 @alice" class="w-full p-2.5 rounded-xl border border-brand-200 bg-brand-50/50 text-xs outline-none focus:border-brand-500">
           </div>
         </div>
@@ -326,9 +326,9 @@
 
     // 方案（價格若商城後台的對應商品有設定，會以商城商品價格為準）
     const PLANS = {
-      subscription_month: { sku: "SHOP-M",   name: "月訂閱",  price: 590,   unit: "/ 月", desc: "先試試看，隨時可以不續", perks: ["30 天使用期，到期前提醒", "可隨時改年訂閱", "全功能無限制"] },
-      subscription_year:  { sku: "SHOP-Y",   name: "年訂閱",  price: 5900,  unit: "/ 年", desc: "最多人選，等於少付 2 個月", perks: ["365 天使用期", "平均每月約 NT$ 492", "全功能無限制"], badge: "推薦" },
-      buyout:             { sku: "SHOP-BUY", name: "買斷",    price: 19800, unit: "一次付清", desc: "不用再續費，長期經營最划算", perks: ["不設使用期限、免續約", "約 3.4 年年費即回本", "平台例行更新包含在內"] }
+      subscription_month: { sku: "SHOP-M",   name: "月訂閱",  price: 390,   unit: "/ 月", desc: "先試試看，隨時可以不續", perks: ["30 天使用期，到期前提醒", "可隨時改年訂閱", "全功能無限制"] },
+      subscription_year:  { sku: "SHOP-Y",   name: "年訂閱",  price: 3900,  unit: "/ 年", desc: "最多人選，等於少付 2 個月", perks: ["365 天使用期", "平均每月約 NT$ 325", "全功能無限制"], badge: "推薦" },
+      buyout:             { sku: "SHOP-BUY", name: "買斷",    price: 13800, unit: "一次付清", desc: "不用再續費，長期經營最划算", perks: ["不設使用期限、免續約", "約 3.5 年年費即回本", "平台例行更新包含在內"] }
     };
     let mode = "new";
     let selectedPlan = "subscription_year";
@@ -435,6 +435,7 @@
       if (slugOk === false) return Swal.fire(mode === "new" ? "這個代碼不能使用" : "找不到這個商店", "請修改商店代碼後再送出", "warning");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Swal.fire("Email 格式不正確", "開通信會寄到這個信箱，請再確認一次", "warning");
       if (!/^09\d{8}$/.test(phone)) return Swal.fire("手機號碼格式不正確", "請輸入 10 碼手機號碼，例如 0912345678", "warning");
+      if (!line) return Swal.fire("請填寫 LINE 稱呼 / ID", "方便我們與您聯繫開店與付款事宜", "warning");
       if (!document.getElementById("f-agree").checked) return Swal.fire("請先勾選同意服務條款", "", "warning");
 
       submitting = true;
@@ -450,7 +451,7 @@
         if (!r.ok || !j || j.ok !== true) { unlock(); return Swal.fire({ title: "資料未送出", text: (j && j.message) || "系統暫時忙碌，請稍後再試；若持續發生請到官方 LINE 告知。", icon: "error" }); }
       } catch (e) { unlock(); return Swal.fire("連線異常", "網路不穩，請稍後再試一次", "error"); }
 
-      // 若客人已先在商城付款，登記後自動補開通
+      // 通知總管：客人若已先付款會自動配對並通知待開通；否則通知有新申請（不會自動開通）
       try { fetch(SHOP_MASTER_GAS_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "claimShopOrder", email, phone }) }); } catch (e) {}
 
       unlock();
@@ -467,8 +468,8 @@
             <div>結帳時 Email 請填 <b>${esc(email)}</b>（或手機 <b>${esc(phone)}</b>），系統才能自動對應。</div>
           </div>
           <div class="p-3 bg-white rounded-xl border border-brand-200 text-[11px] text-brand-700 space-y-1">
-            <div>✅ 付款成功後<b>系統自動${mode === "new" ? "開通" : "延長到期日"}</b>，${mode === "new" ? "商城網址與後台登入帳號會寄到您的信箱（含半夜）" : "並寄出確認信"}。</div>
-            <div>✅ 超過 10 分鐘沒收到信，請到官方 LINE（@480kqjoj）告訴我們。</div>
+            <div>✅ 付款後系統會通知我們，<b>確認後為您${mode === "new" ? "開通" : "延長到期日"}</b>，${mode === "new" ? "商城網址與後台登入帳號會寄到您的信箱" : "並寄出確認信"}。</div>
+            <div>✅ 付款後若久未收到開通信，請到官方 LINE（@480kqjoj）告訴我們。</div>
           </div>
           <div class="text-center"><a href="${checkoutUrl}" target="_blank" rel="noopener" class="text-brand-600 underline font-bold">若沒有自動開啟，點這裡前往商城付款</a></div>
         </div>`,
@@ -515,7 +516,10 @@
       return m ? m[1] : '';
     };
     const items = SHORTS_URLS.map(idOf).filter(Boolean);
-    const slots = items.length ? items : [null, null, null, null];
+    // 沒有影片網址時整段隱藏，不留空框
+    const sec = document.getElementById('shorts-section');
+    if (!items.length) { if (sec) sec.style.display = 'none'; return; }
+    const slots = items;
     grid.innerHTML = slots.map((id, i) => {
       const label = 'Shorts ' + String(i + 1).padStart(2, '0');
       const body = id
