@@ -324,6 +324,20 @@
     const SHOP_MASTER_GAS_URL = "https://script.google.com/macros/s/AKfycbxnR6FWbp729CAom_b4L5K9zLecQkN5g8gVSiXEU3NT-1vY5cgimwSU4K8wiXu1UsM/exec";
     const SHOP_BASE = "https://shop.heysibyl.com/";
 
+    // 商城付款連結：優先帶入指定商品（sku），商品查不到時自動改用備用分類連結，避免客人點到「商品載入失敗」
+    const SHOP_PRIMARY_SKU = "商城01";
+    const SHOP_FALLBACK_MAJOR = "希貝兒管家工具";
+    async function resolveShopCheckoutUrl() {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/shop_products?store_id=eq.sibyl&status=eq.上架&sku=eq.${encodeURIComponent(SHOP_PRIMARY_SKU)}&select=sku&limit=1`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }
+        });
+        const j = await r.json();
+        if (Array.isArray(j) && j.length > 0) return SHOP_BASE + "?sku=" + encodeURIComponent(SHOP_PRIMARY_SKU);
+      } catch (e) {}
+      return SHOP_BASE + "?major=" + encodeURIComponent(SHOP_FALLBACK_MAJOR);
+    }
+
     // 方案（價格若商城後台的對應商品有設定，會以商城商品價格為準）
     const PLANS = {
       subscription_month: { sku: "SHOP-M",   name: "月訂閱",  price: 390,   unit: "/ 月", desc: "先試試看，隨時可以不續", perks: ["30 天使用期，到期前提醒", "可隨時改年訂閱", "全功能無限制"] },
@@ -456,7 +470,7 @@
 
       unlock();
       const p = PLANS[plan];
-      const checkoutUrl = SHOP_BASE + "?sku=" + encodeURIComponent(p.sku);
+      const checkoutUrl = await resolveShopCheckoutUrl();
       ["f-name", "f-slug", "f-email", "f-phone", "f-line"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
       document.getElementById("f-agree").checked = false; document.getElementById("slug-status").innerText = ""; slugOk = null;
       Swal.fire({
