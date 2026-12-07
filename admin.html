@@ -3475,6 +3475,7 @@ function renderAdminShippingMethods() {
         <span class="text-stone-400 font-bold">滿額免運NT$</span>
         <input type="number" value="${m.free_threshold || 0}" oninput="adminShippingList[${idx}].free_threshold = Number(this.value)" placeholder="0為無門檻" class="w-24 p-1.5 border border-taupe-border rounded-lg bg-white text-xs outline-none font-mono">
       </div>
+      ${renderShipCatPicker(m, idx)}
       <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600 whitespace-nowrap"><input type="checkbox" ${m.requires_address === false ? '' : 'checked'} onchange="adminShippingList[${idx}].requires_address = this.checked" class="accent-taupe-main">需填收件地址</label>
       <button type="button" onclick="adminShippingList.splice(${idx}, 1); renderAdminShippingMethods();" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1 text-xs">✕</button>
     </div>
@@ -3482,7 +3483,48 @@ function renderAdminShippingMethods() {
 }
 
 function addDigitalShippingRow() {
-  adminShippingList.push({ name: "數位商品", fee: 0, free_threshold: 0, requires_address: false });
+  adminShippingList.push({ name: "數位商品", fee: 0, free_threshold: 0, requires_address: false, only_categories: ["希貝兒管家工具"] });
+  renderAdminShippingMethods();
+}
+
+// 運送方式可限定商品分類（例如數位商品只能給工具類商品），未勾選＝不限
+function allShipCategoryNames() {
+  const set = new Set();
+  (visualCategoryTree || []).forEach(m => {
+    if (m.name) set.add(m.name);
+    (m.children || []).forEach(s => {
+      if (s.name) set.add(s.name);
+      (s.children || []).forEach(l => { if (l.name) set.add(l.name); });
+    });
+  });
+  (globalProducts || []).forEach(p => [p.major_category, p.sub_category, p.leaf_category].forEach(c => { if (c) set.add(c); }));
+  return [...set];
+}
+
+function renderShipCatPicker(m, idx) {
+  const selected = Array.isArray(m.only_categories) ? m.only_categories : [];
+  const names = allShipCategoryNames();
+  const summary = selected.length === 0 ? '不限分類（所有商品可選）' : `限定：${selected.join('、')}`;
+  return `
+    <details class="text-xs relative">
+      <summary class="cursor-pointer px-2 py-1 rounded-lg border border-taupe-border bg-white font-bold text-taupe-dark whitespace-nowrap">${escText(summary)}</summary>
+      <div class="absolute z-20 mt-1 w-56 max-h-60 overflow-y-auto bg-white border border-taupe-border rounded-xl shadow-lg p-2 space-y-1">
+        ${names.length === 0 ? '<div class="text-stone-400 p-1">尚無分類資料</div>' : names.map(n => `
+          <label class="flex items-center gap-2 p-1 rounded hover:bg-taupe-canvas cursor-pointer">
+            <input type="checkbox" ${selected.includes(n) ? 'checked' : ''} onchange="toggleShipCategory(${idx}, '${escAttr(n)}', this.checked)" class="accent-taupe-main">
+            <span>${escText(n)}</span>
+          </label>`).join('')}
+        <div class="text-[10px] text-stone-400 pt-1 border-t">全部不勾＝不限分類；勾選大分類即涵蓋其下所有子分類</div>
+      </div>
+    </details>`;
+}
+
+function toggleShipCategory(idx, name, checked) {
+  const m = adminShippingList[idx];
+  if (!m) return;
+  let arr = Array.isArray(m.only_categories) ? m.only_categories.slice() : [];
+  arr = checked ? [...new Set([...arr, name])] : arr.filter(x => x !== name);
+  m.only_categories = arr;
   renderAdminShippingMethods();
 }
 
