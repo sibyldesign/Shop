@@ -263,7 +263,7 @@
 
         <label class="flex items-start gap-2 text-[11.5px] text-brand-700 leading-relaxed cursor-pointer">
           <input type="checkbox" id="f-agree" class="mt-0.5 accent-[#8C7355]">
-          <span>我已閱讀並同意下方的<a href="#terms" class="underline font-bold text-brand-600">服務條款。</span>
+          <span>我已閱讀並同意下方的<a href="#terms" class="underline font-bold text-brand-600">服務條款</a>，並了解收款預設使用<b>您自己的銀行帳戶</b>；若需線上刷卡，另須自行申請統一金流（PayUNi）商家帳號。</span>
         </label>
 
         <div class="border-t border-brand-100 pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -498,7 +498,7 @@
           </div>
           <div class="text-center"><a href="${checkoutUrl}" target="_blank" rel="noopener" class="text-brand-600 underline font-bold">若沒有自動開啟，點這裡前往商城付款</a></div>
         </div>`,
-        showCancelButton: true, confirmButtonText: "前往商城付款", cancelButtonText: "稍後再去", allowOutsideClick: false
+        showCancelButton: true, confirmButtonColor: "#8C7355", cancelButtonColor: "#A8998A", confirmButtonText: "前往商城付款", cancelButtonText: "稍後再去", allowOutsideClick: false
       }).then(res => { if (res.isConfirmed) window.open(checkoutUrl, "_blank"); });
     }
 
