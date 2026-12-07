@@ -44,6 +44,39 @@
   </style>
 </head>
 <body class="antialiased min-h-screen p-3 sm:p-5 pb-36">
+<style>
+  .sb-mask{position:fixed;inset:0;background:rgba(59,36,23,.35);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;backdrop-filter:blur(2px)}
+  .sb-box{background:#FAF8F5;border:1px solid #EBE5DF;border-radius:24px;box-shadow:0 20px 50px rgba(59,36,23,.25);max-width:380px;width:100%;padding:28px 26px 22px;font-family:inherit;color:#3B2417}
+  .sb-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px;background:#EFE6DC;color:#8C7355}
+  .sb-icon.error{background:#F6E3DF;color:#A4493A}.sb-icon.ok{background:#E4EEDF;color:#56703F}
+  .sb-title{font-weight:800;font-size:17px;margin-bottom:8px}
+  .sb-text{font-size:13px;line-height:1.7;color:#6B5444;white-space:pre-line;word-break:break-all}
+  .sb-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+  .sb-btn{padding:10px 20px;border-radius:14px;font-weight:700;font-size:13px;border:1px solid #D9CBBB;background:#fff;color:#6B5444;cursor:pointer}
+  .sb-btn.primary{background:#8C7355;border-color:#8C7355;color:#fff}
+</style>
+<script>
+  function sbClean(m){ return String(m==null?'':m).replace(/https?:\/\/\S+/g,'').replace(/secret=\S+/gi,'').replace(/key=\S+/gi,'').replace(/[ \t]+/g,' ').trim(); }
+  function sbShow(opt){
+    return new Promise(res=>{
+      const mask=document.createElement('div'); mask.className='sb-mask';
+      const icon={error:'!',ok:'✓',warn:'!',info:'i'}[opt.kind||'info'];
+      mask.innerHTML=`<div class="sb-box" role="dialog"><div class="sb-icon ${opt.kind==='error'?'error':(opt.kind==='ok'?'ok':'')}">${icon}</div><div class="sb-title"></div><div class="sb-text"></div><div class="sb-actions"></div></div>`;
+      mask.querySelector('.sb-title').textContent=opt.title||'提示';
+      mask.querySelector('.sb-text').textContent=sbClean(opt.text||'');
+      const act=mask.querySelector('.sb-actions');
+      const done=v=>{ mask.remove(); res(v); };
+      if(opt.confirm){ const c=document.createElement('button'); c.className='sb-btn'; c.textContent='取消'; c.onclick=()=>done(false); act.appendChild(c); }
+      const ok=document.createElement('button'); ok.className='sb-btn primary'; ok.textContent=opt.confirm?'確定':'好'; ok.onclick=()=>done(true); act.appendChild(ok);
+      mask.addEventListener('click',e=>{ if(e.target===mask) done(false); });
+      document.body.appendChild(mask); ok.focus();
+    });
+  }
+  function sbKindOf(msg){ const t=String(msg||''); if(/失敗|異常|錯誤|拒絕|無法|不正確/.test(t)) return 'error'; if(/成功|已更新|已儲存|完成/.test(t)) return 'ok'; if(/請|尚未|不能|沒有/.test(t)) return 'warn'; return 'info'; }
+  function sbAlert(msg){ const t=sbClean(msg); const kind=sbKindOf(t); return sbShow({ kind, title: kind==='error'?'操作失敗':(kind==='ok'?'完成':'提示'), text:t }); }
+  function sbConfirm(msg){ return sbShow({ kind:'warn', title:'請確認', text:sbClean(msg), confirm:true }); }
+</script>
+
 
   <!-- 密碼登入驗證遮罩 -->
   <div id="adminAuthOverlay" class="fixed inset-0 bg-stone-900/60 backdrop-blur-md z-[99999] flex flex-col justify-center items-center p-4">
@@ -401,21 +434,15 @@
             </div>
           </div>
           <div>
-            <label class="text-xs font-bold text-stone-500 block mb-1">專欄內容介紹文案</label>
-            <textarea id="editorialBody" rows="13" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-white outline-none"></textarea>
-          </div>
-          <div>
-            <label class="text-xs font-bold text-stone-500 block mb-1">專欄插圖</label>
-            <div class="flex gap-2">
-              <input type="text" id="editorialImgUrl" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-white outline-none">
-              <button type="button" onclick="document.getElementById('editorialStorageInput').click()" class="bg-taupe-light hover:bg-taupe-sand text-taupe-dark text-xs font-bold px-3 py-2 rounded-xl border border-taupe-border shrink-0 transition">
-                選圖上傳
-              </button>
-              <input type="file" id="editorialStorageInput" accept="image/*" class="hidden" onchange="uploadEditorialImage(this.files)">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+              <label class="text-xs font-bold text-stone-500">文章區塊（由上到下依序顯示，像部落格一樣排版）</label>
+              <div class="flex gap-2">
+                <button type="button" onclick="addEditorialBlock('text')" class="bg-white hover:bg-stone-100 text-taupe-dark text-xs font-bold px-3 py-1.5 rounded-lg border border-taupe-border transition">＋ 文字區塊</button>
+                <button type="button" onclick="addEditorialBlock('image')" class="bg-white hover:bg-stone-100 text-taupe-dark text-xs font-bold px-3 py-1.5 rounded-lg border border-taupe-border transition">＋ 圖片區塊</button>
+              </div>
             </div>
-            <div id="editorialImgPreview" class="mt-2 hidden">
-              <img id="editorialPreviewImg" src="" class="max-h-32 rounded-xl border border-taupe-border object-cover shadow-xs">
-            </div>
+            <div id="editorialBlocksEditor" class="space-y-3"></div>
+            <input type="file" id="editorialStorageInput" accept="image/*" class="hidden" onchange="uploadEditorialBlockImage(this.files)">
           </div>
           <button onclick="saveEditorialContent()" class="bg-taupe-main hover:bg-taupe-hover text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-xs transition">儲存圖文專區設定</button>
         </div>
@@ -590,6 +617,14 @@
               <label class="font-bold text-stone-600 block mb-1">不可包含的品項關鍵字 (逗號分隔)</label>
               <input type="text" id="campExcludeKeywords" placeholder="例如：枕頭套, 枕套, 加購, 體驗包" class="w-full p-2 border border-taupe-border rounded-lg bg-white outline-none">
             </div>
+          </div>
+          <!-- 指定分類（僅在「限定指定分類專區」時顯示） -->
+          <div id="campCategorySelectBox" class="hidden bg-white p-3 rounded-lg border border-taupe-border">
+            <div class="flex items-center justify-between mb-2">
+              <label class="font-bold text-stone-600">勾選適用的商品分類（可多選）</label>
+              <span class="text-[10px] text-stone-400">分類來自「分類管理」的子分類</span>
+            </div>
+            <div id="campCategoryCheckboxContainer" class="flex flex-wrap gap-2"></div>
           </div>
           <div class="flex justify-end pt-1">
             <button onclick="submitSaveCampaign()" id="btnSubmitCampaign" class="bg-taupe-main hover:bg-taupe-hover text-white text-xs font-bold px-6 py-2.5 rounded-xl transition shadow-xs">
@@ -1198,16 +1233,18 @@
       showCustomPrompt("請輸入【目前密碼】以驗證身分：", "", async (oldPwd) => {
         if (!oldPwd) return;
         const chk = await authRequest_('token?grant_type=password', { email: ADMIN_SESSION.email, password: oldPwd });
-        if (!chk.ok) return alert("❌ 目前密碼不正確，拒絕修改！");
+        if (!chk.ok) return sbAlert("❌ 目前密碼不正確，拒絕修改！");
         showCustomPrompt("請輸入【新密碼】(至少 8 碼)：", "", async (newPwd) => {
           if (!newPwd || newPwd.trim().length < 8) return showToast("新密碼長度不得少於 8 碼！");
           const r = await authRequest_('user', { password: newPwd.trim() }, 'PUT');
-          if (r.ok) alert("✅ 密碼已更新！下次請用新密碼登入。");
-          else alert("密碼更新失敗：" + ((r.data && (r.data.msg || r.data.message)) || r.status));
+          if (r.ok) sbAlert("✅ 密碼已更新！下次請用新密碼登入。");
+          else sbAlert("密碼更新失敗：" + ((r.data && (r.data.msg || r.data.message)) || r.status));
         });
       });
     }
 
+    // 月訂閱每月 10 號統一金流扣款的網址（PayUNi 定期定額）：拿到後填入這裡即可
+    const PAYUNI_SUBSCRIBE_URL = '';
     function renderPlanCard(s) {
       const box = document.getElementById('planInfo'); if (!box) return;
       const modeMap = { subscription: '訂閱制', buyout: '買斷' };
@@ -1222,6 +1259,11 @@
            <div>到期日：<b>${exp ? exp.toLocaleDateString('zh-TW') : (s.plan_mode === 'buyout' ? '永久使用' : '—')}</b> ${left}</div>
            <div class="mt-1">商城網址：<a class="underline text-taupe-main break-all" target="_blank" href="${location.origin}/?s=${STORE_ID}">${location.origin}/?s=${STORE_ID}</a></div>`;
       if (!isSelf && s.plan_mode !== 'buyout') html += `<div class="mt-2"><a class="inline-block px-3 py-1.5 rounded-lg bg-taupe-main text-white font-bold" target="_blank" href="${SHOP_ORDER_PAGE}?mode=renew&s=${encodeURIComponent(STORE_ID)}">前往續約</a></div>`;
+      if (!isSelf && s.plan_mode === 'subscription') {
+        html += PAYUNI_SUBSCRIBE_URL
+          ? `<div class="mt-2"><a class="inline-block px-3 py-1.5 rounded-lg bg-taupe-main text-white font-bold" target="_blank" rel="noopener" href="${PAYUNI_SUBSCRIBE_URL}">管理每月扣款（PayUNi）</a></div>`
+          : `<div class="mt-2 text-xs text-[#8C7355]">每月扣款設定尚未開放</div>`;
+      }
       box.innerHTML = html;
       const pb = document.getElementById('payuniBox'); if (pb && STORE_ID === 'sibyl') pb.classList.add('hidden');
       else refreshPayuniStatus();
@@ -1245,8 +1287,8 @@
       try {
         const r = await (await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveStoreSecrets', merId, hashKey, hashIv }) })).json();
         if (r.success) { document.getElementById('payuniHashKey').value = ''; document.getElementById('payuniHashIv').value = ''; showToast('金流金鑰已安全儲存'); refreshPayuniStatus(); }
-        else alert('儲存失敗：' + (r.error || '未知錯誤'));
-      } catch (e) { alert('連線異常：' + e.message); }
+        else sbAlert('儲存失敗：' + (r.error || '未知錯誤'));
+      } catch (e) { sbAlert('連線異常：' + e.message); }
       finally { btn.disabled = false; btn.innerText = '儲存金流金鑰'; }
     }
     async function submitShopWish() {
@@ -1476,8 +1518,121 @@
       } catch(e) {}
     }
 
-    async function uploadEditorialImage(files) {
+    // ===== 專欄部落格區塊編輯器 =====
+    let editorialBlocks = [];
+    let editorialUploadIdx = -1;
+
+    function escAttr(s) {
+      return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function escText(s) {
+      return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function addEditorialBlock(type) {
+      if (type === 'image') {
+        editorialBlocks.push({ type: 'image', url: '', width: 100, align: 'center', caption: '' });
+      } else {
+        editorialBlocks.push({ type: 'text', text: '', size: 'md', align: 'left' });
+      }
+      renderEditorialBlocks();
+    }
+
+    function removeEditorialBlock(i) {
+      if (!confirm('確定要刪除這個區塊嗎？')) return;
+      editorialBlocks.splice(i, 1);
+      renderEditorialBlocks();
+    }
+
+    function moveEditorialBlock(i, dir) {
+      let j = i + dir;
+      if (j < 0 || j >= editorialBlocks.length) return;
+      [editorialBlocks[i], editorialBlocks[j]] = [editorialBlocks[j], editorialBlocks[i]];
+      renderEditorialBlocks();
+    }
+
+    // 欄位變更只更新資料，不重繪，避免輸入時失去游標
+    function updateEditorialBlockField(i, key, value) {
+      if (!editorialBlocks[i]) return;
+      editorialBlocks[i][key] = (key === 'width') ? Number(value) : value;
+      if (key === 'width') {
+        let lbl = document.getElementById(`ebWidthLbl_${i}`);
+        if (lbl) lbl.innerText = value + '%';
+      }
+      if (key === 'url') {
+        let img = document.getElementById(`ebPreview_${i}`);
+        if (img) { img.src = value; img.classList.toggle('hidden', !value); }
+      }
+    }
+
+    function renderEditorialBlocks() {
+      const box = document.getElementById('editorialBlocksEditor');
+      if (!box) return;
+      if (editorialBlocks.length === 0) {
+        box.innerHTML = `<div class="text-xs text-stone-400 text-center py-6 border border-dashed border-taupe-border rounded-xl bg-white">尚無區塊，請按上方「＋ 文字區塊」或「＋ 圖片區塊」開始編排</div>`;
+        return;
+      }
+      const alignSel = (i, val) => `
+        <select onchange="updateEditorialBlockField(${i}, 'align', this.value)" class="text-xs p-1.5 border border-taupe-border rounded-lg bg-white outline-none">
+          <option value="left" ${val==='left'?'selected':''}>靠左</option>
+          <option value="center" ${val==='center'?'selected':''}>置中</option>
+          <option value="right" ${val==='right'?'selected':''}>靠右</option>
+        </select>`;
+      box.innerHTML = editorialBlocks.map((b, i) => {
+        const controls = `
+          <div class="flex items-center gap-1.5 text-xs">
+            <button type="button" onclick="moveEditorialBlock(${i}, -1)" ${i===0?'disabled':''} class="px-2 py-1 rounded border border-taupe-border bg-white hover:bg-stone-100 disabled:opacity-30">▲</button>
+            <button type="button" onclick="moveEditorialBlock(${i}, 1)" ${i===editorialBlocks.length-1?'disabled':''} class="px-2 py-1 rounded border border-taupe-border bg-white hover:bg-stone-100 disabled:opacity-30">▼</button>
+            <button type="button" onclick="removeEditorialBlock(${i})" class="px-2 py-1 rounded border border-rose-200 bg-white text-rose-600 hover:bg-rose-50">刪除</button>
+          </div>`;
+        let body;
+        if (b.type === 'text') {
+          body = `
+            <textarea rows="5" oninput="updateEditorialBlockField(${i}, 'text', this.value)" class="w-full text-xs p-2.5 border border-taupe-border rounded-xl bg-white outline-none" placeholder="輸入文字，按 Enter 換行">${escText(b.text)}</textarea>
+            <div class="flex flex-wrap gap-2 mt-2 items-center">
+              <span class="text-[11px] text-stone-500 font-bold">字級</span>
+              <select onchange="updateEditorialBlockField(${i}, 'size', this.value)" class="text-xs p-1.5 border border-taupe-border rounded-lg bg-white outline-none">
+                <option value="sm" ${b.size==='sm'?'selected':''}>小</option>
+                <option value="md" ${(!b.size||b.size==='md')?'selected':''}>中</option>
+                <option value="lg" ${b.size==='lg'?'selected':''}>大</option>
+                <option value="xl" ${b.size==='xl'?'selected':''}>特大（標題感）</option>
+              </select>
+              <span class="text-[11px] text-stone-500 font-bold">對齊</span>
+              ${alignSel(i, b.align || 'left')}
+            </div>`;
+        } else {
+          const w = b.width || 100;
+          body = `
+            <div class="flex flex-wrap gap-2 items-center">
+              <input type="text" value="${escAttr(b.url)}" oninput="updateEditorialBlockField(${i}, 'url', this.value)" placeholder="圖片網址" class="flex-1 min-w-[180px] text-xs p-2 border border-taupe-border rounded-lg bg-white outline-none">
+              <button type="button" onclick="editorialUploadIdx=${i}; document.getElementById('editorialStorageInput').click()" class="bg-taupe-light hover:bg-taupe-sand text-taupe-dark text-xs font-bold px-3 py-2 rounded-lg border border-taupe-border transition">選圖上傳</button>
+            </div>
+            <img id="ebPreview_${i}" src="${escAttr(b.url)}" class="${b.url ? '' : 'hidden'} mt-2 max-h-40 rounded-xl border border-taupe-border object-cover shadow-xs">
+            <div class="flex flex-wrap gap-3 mt-2 items-center">
+              <span class="text-[11px] text-stone-500 font-bold">寬度</span>
+              <input type="range" min="30" max="100" step="5" value="${w}" oninput="updateEditorialBlockField(${i}, 'width', this.value)" class="w-40 accent-taupe-main">
+              <span id="ebWidthLbl_${i}" class="text-[11px] font-mono text-stone-600">${w}%</span>
+              <span class="text-[11px] text-stone-500 font-bold">位置</span>
+              ${alignSel(i, b.align || 'center')}
+            </div>
+            <input type="text" value="${escAttr(b.caption)}" oninput="updateEditorialBlockField(${i}, 'caption', this.value)" placeholder="圖說（選填）" class="w-full mt-2 text-xs p-2 border border-taupe-border rounded-lg bg-white outline-none">`;
+        }
+        return `
+          <div class="bg-white border border-taupe-border rounded-xl p-3">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-[11px] font-bold tracking-wider text-taupe-dark">${b.type === 'text' ? '📝 文字區塊' : '🖼️ 圖片區塊'} #${i+1}</span>
+              ${controls}
+            </div>
+            ${body}
+          </div>`;
+      }).join('');
+    }
+
+    async function uploadEditorialBlockImage(files) {
       if (!files || files.length === 0) return;
+      let idx = editorialUploadIdx;
+      if (idx < 0 || !editorialBlocks[idx] || editorialBlocks[idx].type !== 'image') return;
       let f = files[0];
       let cleanName = `editorial_${Date.now()}.${f.name.split('.').pop()}`;
       try {
@@ -1487,13 +1642,14 @@
           body: f
         });
         if (res.ok) {
-          let url = `${SUPABASE_URL}/storage/v1/object/public/shop-images/${cleanName}`;
-          document.getElementById('editorialImgUrl').value = url;
-          document.getElementById('editorialPreviewImg').src = url;
-          document.getElementById('editorialImgPreview').classList.remove('hidden');
-          showToast("專欄插圖已成功上傳！");
+          editorialBlocks[idx].url = `${SUPABASE_URL}/storage/v1/object/public/shop-images/${cleanName}`;
+          renderEditorialBlocks();
+          showToast("圖片已上傳！");
+        } else {
+          sbAlert("圖片上傳失敗，請稍後再試");
         }
-      } catch(e) {}
+      } catch(e) { sbAlert("連線異常：" + e.message); }
+      document.getElementById('editorialStorageInput').value = '';
     }
 
     async function uploadLogoToSupabase(files) {
@@ -2166,7 +2322,7 @@ async function publishProduct() {
     switchTab('listTab');
 
   } catch(e) {
-    alert("商品儲存異常：" + e.message);
+    sbAlert("商品儲存異常：" + e.message);
   } finally {
     btn.disabled = false;
     btn.innerText = "一鍵確認商品上架 (同步更新商城與雲端試算表)";
@@ -2261,9 +2417,14 @@ async function pushProductChangeToMasterSheet(productPayload) {
     let isChecked = selectedInventorySkus[p.sku] ? "checked" : "";
     let isOnline = (p.status === '上架');
     
-    // 倒數序號：第一頁第一筆為最大號，最後一頁最後一筆固定為 #01
+    // 倒數序號：第一頁第一筆最大（新商品在前），最後一頁最後一筆固定為 #01
     let rawNo = filteredProducts.length - (start + idx);
     let serialNo = String(rawNo).padStart(2, '0');
+    // 前台排序位置（▲▼ 調整的是這個順序）
+    const frontSorted = [...globalProducts].sort((a, b) => ((a.sort_order || 0) - (b.sort_order || 0)) || (a.id - b.id));
+    let posInAll = frontSorted.findIndex(x => x.id === p.id);
+    let canUp = posInAll > 0;
+    let canDown = posInAll >= 0 && posInAll < frontSorted.length - 1;
 
     // 整合三層分類路徑顯示 (主分類 / 次分類 / 細分類)
     let catPath = [p.major_category, p.sub_category, p.leaf_category].filter(Boolean).join(' / ') || '未分類';
@@ -2276,6 +2437,11 @@ async function pushProductChangeToMasterSheet(productPayload) {
         <!-- 倒數固定序號 -->
         <td class="p-3 text-center font-mono text-stone-400 font-bold whitespace-nowrap">
           #${serialNo}
+          <div class="text-[10px] text-taupe-dark font-bold mt-0.5 whitespace-nowrap">前台 #${posInAll + 1}</div>
+          <div class="flex justify-center gap-1 mt-1">
+            <button type="button" title="往前移（前台更靠前）" onclick="moveProductItem(${p.id}, -1)" ${canUp ? 'class="px-1.5 py-0.5 rounded border border-taupe-border bg-white hover:bg-stone-100 text-[10px]"' : 'disabled class="px-1.5 py-0.5 rounded border border-stone-100 text-[10px] text-stone-300"'}>▲</button>
+            <button type="button" title="往後移（前台更靠後）" onclick="moveProductItem(${p.id}, 1)" ${canDown ? 'class="px-1.5 py-0.5 rounded border border-taupe-border bg-white hover:bg-stone-100 text-[10px]"' : 'disabled class="px-1.5 py-0.5 rounded border border-stone-100 text-[10px] text-stone-300"'}>▼</button>
+          </div>
         </td>
         <td class="p-3">
           <div class="w-12 h-12 aspect-square rounded-lg overflow-hidden border border-taupe-border shrink-0 bg-stone-100">
@@ -3006,7 +3172,7 @@ async function loadStoreSettings() {
     if (!res.ok) {
       let errTxt = await res.text();
       console.error("Supabase 讀取錯誤:", res.status, errTxt);
-      alert(`⚠️ 店鋪資料讀取失敗 (HTTP ${res.status}):\n${errTxt}`);
+      sbAlert(`⚠️ 店鋪資料讀取失敗 (HTTP ${res.status}):\n${errTxt}`);
       return;
     }
 
@@ -3014,7 +3180,7 @@ async function loadStoreSettings() {
     
     // 若資料庫完全沒有這筆紀錄，自動 POST 建立 sibyl
     if ((!data || data.length === 0) && STORE_ID !== 'sibyl') {
-      alert('找不到這間商店（' + STORE_ID + '）。');
+      sbAlert('找不到這間商店（' + STORE_ID + '）。');
       return;
     }
     if (!data || data.length === 0) {
@@ -3130,18 +3296,15 @@ setVal('settingFooterLineUrl', s.footer_line_url || '');
       let ed = s.editorial_content || {};
       setVal('editorialTitle', ed.title || '');
       setVal('editorialSubtitle', ed.subtitle || '');
-      setVal('editorialBody', ed.body || '');
-      setVal('editorialImgUrl', ed.img_url || '');
-      let edImgPreview = document.getElementById('editorialPreviewImg');
-      let edImgBox = document.getElementById('editorialImgPreview');
-      if (edImgPreview && edImgBox) {
-        if (ed.img_url) {
-          edImgPreview.src = ed.img_url;
-          edImgBox.classList.remove('hidden');
-        } else {
-          edImgBox.classList.add('hidden');
-        }
+      if (Array.isArray(ed.blocks)) {
+        editorialBlocks = ed.blocks;
+      } else {
+        // 舊版資料遷移：原本的「文案 + 單張圖」轉成區塊
+        editorialBlocks = [];
+        if (ed.body) editorialBlocks.push({ type: 'text', text: ed.body, size: 'md', align: 'left' });
+        if (ed.img_url) editorialBlocks.push({ type: 'image', url: ed.img_url, width: 100, align: 'center', caption: '' });
       }
+      renderEditorialBlocks();
       let edActiveCheck = document.getElementById('editorialActive');
       if (edActiveCheck) edActiveCheck.checked = (ed.is_active !== false);
 
@@ -3170,7 +3333,7 @@ setVal('settingFooterLineUrl', s.footer_line_url || '');
     }
   } catch(e) {
     console.error("Load settings error:", e);
-    alert("⚠️ 載入設定時發生 JavaScript 錯誤：\n" + e.message);
+    sbAlert("⚠️ 載入設定時發生 JavaScript 錯誤：\n" + e.message);
   }
 }
 
@@ -3231,11 +3394,11 @@ async function saveGlobalSettings() {
     } else {
       let errText = await res.text();
       console.error("Supabase 寫入失敗:", res.status, errText);
-      alert(`❌ 儲存失敗 (HTTP ${res.status})！\n\n原因代碼：\n${errText}`);
+      sbAlert(`❌ 儲存失敗 (HTTP ${res.status})！\n\n原因代碼：\n${errText}`);
     }
   } catch (e) {
     console.error("網路或執行錯誤:", e);
-    alert("❌ 執行失敗，錯誤訊息：\n" + e.message);
+    sbAlert("❌ 執行失敗，錯誤訊息：\n" + e.message);
   } finally {
     if (btn) { btn.disabled = false; btn.innerText = "儲存全域外觀與條款設定"; }
   }
@@ -3343,10 +3506,10 @@ async function saveCheckoutSettingsAdmin() {
       showToast("運送方式、付款選項與下單須知已成功儲存！");
     } else {
       let errTxt = await res.text();
-      alert("儲存失敗：" + errTxt);
+      sbAlert("儲存失敗：" + errTxt);
     }
   } catch(e) {
-    alert("連線異常：" + e.message);
+    sbAlert("連線異常：" + e.message);
   }
 }
 
@@ -3354,13 +3517,25 @@ async function saveCheckoutSettingsAdmin() {
 // 2. 修復專欄圖文儲存 (改為穩健 PATCH，杜絕 POST 衝突)
 // ========================================================
 async function saveEditorialContent() {
+  // 清掉空白區塊，避免前台出現空段落
+  let blocks = editorialBlocks
+    .map(b => b.type === 'text'
+      ? { ...b, text: (b.text || '').trim() }
+      : { ...b, url: (b.url || '').trim() })
+    .filter(b => b.type === 'text' ? b.text !== '' : b.url !== '');
+  let firstText = blocks.find(b => b.type === 'text');
+  let firstImg = blocks.find(b => b.type === 'image');
   let content = {
     title: document.getElementById('editorialTitle').value.trim(),
     subtitle: document.getElementById('editorialSubtitle').value.trim(),
-    body: document.getElementById('editorialBody').value.trim(),
-    img_url: document.getElementById('editorialImgUrl').value.trim(),
+    blocks: blocks,
+    // 舊欄位保留，供舊版前台與相容使用
+    body: firstText ? firstText.text : '',
+    img_url: firstImg ? firstImg.url : '',
     is_active: document.getElementById('editorialActive').checked
   };
+  editorialBlocks = blocks;
+  renderEditorialBlocks();
 
   try {
     let res = await fetch(`${SUPABASE_URL}/rest/v1/shop_stores?store_id=eq.${STORE_ID}`, {
@@ -3376,10 +3551,10 @@ async function saveEditorialContent() {
       showToast("專欄圖文設定已成功儲存！");
     } else {
       let errTxt = await res.text();
-      alert("專欄儲存失敗：" + errTxt);
+      sbAlert("專欄儲存失敗：" + errTxt);
     }
   } catch(e) {
-    alert("連線異常：" + e.message);
+    sbAlert("連線異常：" + e.message);
   }
 }
 
@@ -3403,19 +3578,46 @@ async function saveCategoryTreeToSupabase() {
       populateHotCategorySelect();
     } else {
       let errTxt = await res.text();
-      alert("分類儲存失敗：" + errTxt);
+      sbAlert("分類儲存失敗：" + errTxt);
     }
   } catch(e) {
-    alert("連線異常：" + e.message);
+    sbAlert("連線異常：" + e.message);
   }
 }
 
 // ========================================================
 // 5. 商品清單固定原始位置排序 (將 created_at.desc 改為 id.asc)
 // ========================================================
+// 商品前台排序：交換位置後重新編號 1..N，只更新有變動的商品
+async function moveProductItem(id, dir) {
+  const sorted = [...globalProducts].sort((a, b) => ((a.sort_order || 0) - (b.sort_order || 0)) || (a.id - b.id));
+  const i = sorted.findIndex(p => p.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= sorted.length) return;
+  [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+  const changes = [];
+  sorted.forEach((p, k) => {
+    const v = k + 1;
+    if (p.sort_order !== v) { changes.push({ id: p.id, sort_order: v }); p.sort_order = v; }
+  });
+  try {
+    const results = await Promise.all(changes.map(c => fetch(`${SUPABASE_URL}/rest/v1/shop_products?id=eq.${c.id}&store_id=eq.${STORE_ID}`, {
+      method: 'PATCH',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sort_order: c.sort_order })
+    })));
+    if (results.some(r => !r.ok)) throw new Error('部分商品排序儲存失敗');
+    await loadInventoryData();
+    showToast("商品排序已更新，前台將依此順序顯示");
+  } catch (e) {
+    sbAlert("排序儲存失敗：" + e.message);
+    await loadInventoryData();
+  }
+}
+
 async function loadInventoryData() {
   try {
-    // ⭐️ 改為 order=id.desc：新建立的商品永遠在最前頁
+    // 後台清單：新上架在第一頁（id 由大到小）；前台順序由「排序」欄位另外決定
     let res = await fetch(`${SUPABASE_URL}/rest/v1/shop_products?store_id=eq.${STORE_ID}&order=id.desc`, {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
     });
@@ -3436,7 +3638,7 @@ async function loadInventoryData() {
   let trackingNo = trackingInput ? trackingInput.value.trim() : '';
 
   if (!trackingNo) {
-    return alert("請先填入郵局包裹掛號單號！");
+    return sbAlert("請先填入郵局包裹掛號單號！");
   }
 
   showToast("正在更新郵局單號並發送出貨信件...");
@@ -3474,7 +3676,7 @@ async function loadInventoryData() {
     showToast(`訂單 ${orderId} 物流單號已儲存，出貨通知信已發出！`);
     loadOrdersData();
   } catch(e) {
-    alert("出貨操作異常：" + e.message);
+    sbAlert("出貨操作異常：" + e.message);
   }
 }
 
@@ -3528,6 +3730,7 @@ function toggleCampaignCategorySelect() {
   let mode = document.getElementById('campTargetMode').value;
   const box = document.getElementById('campCategorySelectBox');
   if (box) box.classList.toggle('hidden', mode !== 'category');
+  if (mode === 'category') populateCampaignCategoryCheckboxes();
 }
 
 // 渲染列表：明確拆解「優惠形式」與「門檻條件」
@@ -3618,7 +3821,8 @@ function editCampaignItem(id) {
   toggleCampaignParamFields();
   toggleCampaignCategorySelect();
 
-  // 分類核取方塊回填
+  // 分類核取方塊回填（先確保勾選清單已產生，再回填）
+  populateCampaignCategoryCheckboxes();
   let cats = (c.target_category || '').split(',').map(s => s.trim()).filter(Boolean);
   document.querySelectorAll('.camp-cat-check').forEach(cb => {
     cb.checked = cats.includes(cb.value);
@@ -3668,10 +3872,18 @@ async function submitSaveCampaign() {
   let selectedCats = [];
   document.querySelectorAll('.camp-cat-check:checked').forEach(c => selectedCats.push(c.value));
 
-  if (!title) return alert("請輸入活動大標題！");
+  if (!title) return sbAlert("請輸入活動大標題！");
   if (targetMode === 'category' && selectedCats.length === 0) {
-    return alert("請至少勾選一個套用的商品分類！");
+    return sbAlert("請至少勾選一個套用的商品分類！");
   }
+  if (rewardType !== 'free_shipping') {
+    if (rewardType === 'percent') {
+      if (!(discountVal > 0 && discountVal < 1)) return sbAlert("打折請填小數，例如 9 折請填 0.9（需介於 0 與 1 之間）");
+    } else if (discountVal <= 0) {
+      return sbAlert("請輸入大於 0 的折抵金額！");
+    }
+  }
+  if (condNum <= 0) return sbAlert("門檻數值必須大於 0！");
 
   // ⭐️ 核心解法：精確分流寫入，滿額存 condition_amount，滿件存 condition_qty
   let condQty = (condType === 'qty') ? Math.round(condNum) : 0;
@@ -3691,11 +3903,12 @@ async function submitSaveCampaign() {
     exclude_keywords: excludeKw,
     // 兼容備用欄位
     reward_type: (rewardType === 'percent' ? 'percent_off' : (rewardType === 'fixed' ? 'amount_off' : 'free_shipping')),
-    reward_value: discountVal,
-    is_active: true
+    reward_value: discountVal
   };
+  // 新建才預設啟用；編輯時不覆寫 is_active，避免停用中的活動被重新啟用
+  if (!editId) payload.is_active = true;
 
-  let url = editId 
+  let url = editId
     ? `${SUPABASE_URL}/rest/v1/shop_campaigns?id=eq.${editId}&store_id=eq.${STORE_ID}` 
     : `${SUPABASE_URL}/rest/v1/shop_campaigns`;
   let method = editId ? 'PATCH' : 'POST';
@@ -3718,15 +3931,15 @@ async function submitSaveCampaign() {
       showToast(editId ? "優惠活動修改已成功儲存！" : "新優惠活動已成功建立！");
     } else {
       let errTxt = await res.text();
-      alert("儲存活動失敗：" + errTxt);
+      sbAlert("儲存活動失敗：" + errTxt);
     }
   } catch(e) {
-    alert("連線異常：" + e.message);
+    sbAlert("連線異常：" + e.message);
   }
 }
 
     async function manualConfirmPaid(orderId) {
-  if (!confirm(`確定要將訂單【${orderId}】標記為「已付款」並同步更新嗎？`)) return;
+  if (!(await sbConfirm(`確定要將訂單【${orderId}】標記為「已付款」並同步更新嗎？`))) return;
   try {
     let res = await fetch(`${SUPABASE_URL}/rest/v1/shop_orders?order_id=eq.${orderId}`, {
       method: 'PATCH',
@@ -3741,7 +3954,7 @@ async function submitSaveCampaign() {
       loadOrdersData();
     }
   } catch(e) {
-    alert("更新失敗：" + e.message);
+    sbAlert("更新失敗：" + e.message);
   }
 }
   </script>
