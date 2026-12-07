@@ -1525,8 +1525,15 @@ function syncCategoryUrl(skipPushState = false) {
         }
       }
 
+
+      // 商品敘述：先跳脫 HTML，再把 http(s) 網址轉成可點擊連結（遇到中文或空白即停止）
+      function renderDescHtml(text) {
+        const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        return esc(text).replace(/(https?:\/\/[^\s<\u3000-\u303F\uFF00-\uFFEF\u4E00-\u9FFF]+)/g,
+          u => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="underline font-bold break-all" style="color: var(--theme-accent, #8C7355);">${u}</a>`);
+      }
       const descEl = document.getElementById('detailDesc');
-      if (descEl) descEl.innerText = p.description || '頂級嚴選系列，極致親膚透氣，品質保證。';
+      if (descEl) descEl.innerHTML = renderDescHtml(p.description || '頂級嚴選系列，極致親膚透氣，品質保證。');
 
       const qtyEl = document.getElementById('detailQty');
       if (qtyEl) qtyEl.innerText = 1;
