@@ -911,11 +911,7 @@
           // 渲染運送方式下拉選單
           window.storeShippingMethods = s.shipping_methods || [{ name: "郵寄宅配", fee: 100, free_threshold: 2000 }];
           const shipSelect = document.getElementById('orderShippingMethod');
-          if (shipSelect) {
-            shipSelect.innerHTML = window.storeShippingMethods.map((m, idx) => 
-              `<option value="${idx}">${m.name} (運費 NT$ ${m.fee}${m.free_threshold > 0 ? '，滿 NT$' + m.free_threshold + ' 免運' : ''})</option>`
-            ).join('');
-          }
+          if (shipSelect) rebuildShipOptions();
 
           // 渲染付款方式下拉選單
           let payMethods = s.payment_methods || ["信用卡一次付清", "信用卡分期付款", "ATM 虛擬帳號轉帳", "7-ELEVEN 超商代碼"];
@@ -1997,7 +1993,48 @@ function syncCategoryUrl(skipPushState = false) {
       return baseFee;
     }
     
+    // 運送方式是否需要收件地址（數位商品等免地址方式設定 requires_address: false）
+    function shipRequiresAddress(obj) {
+      return !obj || obj.requires_address !== false;
+    }
+    function getSelectedShipObj() {
+      const idx = Number(document.getElementById('orderShippingMethod')?.value || 0);
+      return (window.storeShippingMethods && window.storeShippingMethods[idx]) || { name: "郵寄宅配", fee: 100, free_threshold: 2000 };
+    }
+    // 依所選運送方式顯示或隱藏「完整收件地址」欄位（保留已輸入的內容）
+    function syncAddressRequirement() {
+      const need = shipRequiresAddress(getSelectedShipObj());
+      const el = document.getElementById('orderCustAddress');
+      if (el) el.classList.toggle('hidden', !need);
+    }
+
+    // 運送方式可限定商品分類：購物車內每一件都屬於限定分類，該方式才會出現在選單
+    function cartItemCategories(item) {
+      const p = allProducts.find(x => x.sku === item.sku);
+      if (p) return [p.major_category, p.sub_category, p.leaf_category].filter(Boolean);
+      return [item.category].filter(Boolean);
+    }
+    function shipMethodAvailable(m) {
+      const only = Array.isArray(m && m.only_categories) ? m.only_categories.filter(Boolean) : [];
+      if (only.length === 0) return true;
+      if (cart.length === 0) return false;
+      return cart.every(item => cartItemCategories(item).some(c => only.includes(c)));
+    }
+    // 依購物車內容重建運送方式選單（不適用的方式會隱藏，原選項若仍可用則保留）
+    function rebuildShipOptions() {
+      const sel = document.getElementById('orderShippingMethod');
+      if (!sel || !window.storeShippingMethods) return;
+      const prev = sel.value;
+      const opts = window.storeShippingMethods.map((m, idx) => ({ m, idx })).filter(x => shipMethodAvailable(x.m));
+      sel.innerHTML = opts.map(({ m, idx }) =>
+        `<option value="${idx}">${m.name} (運費 NT$ ${m.fee}${m.free_threshold > 0 ? '，滿 NT$' + m.free_threshold + ' 免運' : ''}${m.requires_address === false ? '，免填地址' : ''})</option>`
+      ).join('');
+      if (opts.some(x => String(x.idx) === prev)) sel.value = prev;
+    }
+
     function updateCartUI() {
+      rebuildShipOptions();
+      syncAddressRequirement();
       const list = document.getElementById('cartItemList');
       if (cart.length === 0) {
         list.innerHTML = `<div class="py-12 text-center text-xs text-stone-400">目前購物車為空</div>`;
@@ -2549,11 +2586,14 @@ function syncCategoryUrl(skipPushState = false) {
       if (!name) { document.getElementById('orderCustName').focus(); return showToast("請填寫「收件人真實姓名」"); }
       if (!phone || !/^09\d{8}$/.test(phone)) { document.getElementById('orderCustPhone').focus(); return showToast("請填寫正確的 10 碼手機號碼（09開頭）"); }
       if (!email || !email.includes('@')) { document.getElementById('orderCustEmail').focus(); return showToast("請填寫正確的「電子信箱」以接收發票與通知"); }
-      if (!address) { document.getElementById('orderCustAddress').focus(); return showToast("請填寫「完整收件地址」"); }
+      if (!shipRequiresAddress(getSelectedShipObj())) {
+        address = "數位商品（免收件地址）";
+      } else if (!address) { document.getElementById('orderCustAddress').focus(); return showToast("請填寫「完整收件地址」"); }
 
       let shipSelect = document.getElementById('orderShippingMethod');
       let paySelect = document.getElementById('orderPaymentMethod');
       if (!shipSelect || shipSelect.value === "") return showToast("請選擇「運送方式」");
+      if (!shipMethodAvailable(getSelectedShipObj())) return showToast("此運送方式不適用於購物車內的商品，請重新選擇");
       if (!paySelect || !paySelect.value) return showToast("請選擇「付款方式」");
 
       let invType = document.getElementById('orderInvoiceType').value;
